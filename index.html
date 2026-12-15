@@ -1079,6 +1079,11 @@
     function updateModeBadge(statusOverride) {
       const badge = document.getElementById("modeBadge");
       if (!badge) return;
+      if (statusOverride === "connecting") {
+        badge.className = "mode-badge badge-live";
+        badge.textContent = "⏳ Menghubungkan...";
+        return;
+      }
       if (statusOverride === "cache") {
         badge.className = "mode-badge badge-demo";
         badge.textContent = "● Offline / Cache Lokal";
@@ -1089,7 +1094,7 @@
     }
 
     // Fallback JSONP apabila fetch() terblokir CORS/redirect di browser atau sandbox
-    function fetchJsonp(url, timeoutMs = 10000) {
+    function fetchJsonp(url, timeoutMs = 12000) {
       return new Promise((resolve, reject) => {
         const cbName = "korpasgat_cb_" + Date.now() + "_" + Math.floor(Math.random() * 1e5);
         const sep = url.includes("?") ? "&" : "?";
@@ -1253,35 +1258,63 @@
     async function loadFromGoogleViz(sheetId, tabName) {
       const gvizUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(tabName)}`;
       const res = await fetch(gvizUrl);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const rawText = await res.text();
-      const jsonMatch = rawText.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?/);
-      if (!jsonMatch || !jsonMatch[1]) throw new Error("Format respons GViz tidak valid");
-      const parsed = JSON.parse(jsonMatch[1]);
-      if (!parsed.table || !parsed.table.rows) return [];
-
-      const cols = (parsed.table.cols || []).map((c, idx) => (c.label && c.label.trim()) ? c.label.trim() : `KOLOM_${idx + 1}`);
-      const rows = [];
-      parsed.table.rows.forEach(r => {
-        const cells = r.c || [];
-        const rowObj = {};
-        let hasVal = false;
-        cols.forEach((colName, i) => {
-          const cell = cells[i];
-          const val = cell ? (cell.f !== undefined && cell.f !== null ? String(cell.f) : (cell.v !== undefined && cell.v !== null ? String(cell.v) : "")) : "";
-          if (val.trim() !== "") hasVal = true;
-          rowObj[colName] = val.trim();
+      if (!res.ok) throw new Error("GViz HTTP " + res.status);
+      const text = await res.text();
+      const jsonStr = text.substring(text.indexOf("{"), text.lastIndexOf("}") + 1);
+      const parsed = JSON.parse(jsonStr);
+      const cols = (parsed.table && parsed.table.cols) ? parsed.table.cols : [];
+      const tableRows = (parsed.table && parsed.table.rows) ? parsed.table.rows : [];
+      return tableRows.map(r => {
+        const obj = {};
+        cols.forEach((c, i) => {
+          const label = (c.label || c.id || ("KOLOM_" + (i + 1))).trim();
+          const cell = r.c && r.c[i];
+          obj[label] = cell ? (cell.f !== undefined && cell.f !== null ? String(cell.f) : (cell.v !== null && cell.v !== undefined ? String(cell.v) : "")) : "";
         });
-        if (hasVal) rows.push(rowObj);
+        return obj;
       });
-      return rows;
     }
 
-    async function loadTabData() {
+    async function fetchAppsScriptFast(reqUrl) {
+      const tryFetch = async () => {
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), 11000);
+        try {
+          const res = await fetch(reqUrl, { redirect: "follow", signal: controller.signal });
+          clearTimeout(tid);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (data && data.status === "ok" && Array.isArray(data.rows)) return data.rows;
+          throw new Error("Respons Apps Script tidak valid");
+        } catch (e) {
+          clearTimeout(tid);
+          throw e;
+        }
+      };
+
+      const tryJsonp = async () => {
+        const jsonpData = await fetchJsonp(reqUrl, 12000);
+        if (jsonpData && jsonpData.status === "ok" && Array.isArray(jsonpData.rows)) return jsonpData.rows;
+        throw new Error("Respons JSONP tidak valid");
+      };
+
+      // Jalankan fetch & JSONP secara paralel agar langsung terhubung tanpa menunggu timeout berantai
+      if (typeof Promise.any === "function") {
+        return await Promise.any([tryFetch(), tryJsonp()]);
+      }
+      try {
+        return await tryFetch();
+      } catch (_) {
+        return await tryJsonp();
+      }
+    }
+
+    async function loadTabData(retryCount = 0) {
       const container = document.getElementById("cardsContainer");
       const q = document.getElementById("searchInput").value.trim();
       const cacheKey = `korpasgat_cache_${currentTab}`;
       visibleLimit = 100;
+      updateModeBadge("connecting");
 
       container.innerHTML = `
         <div class="result-card">
@@ -1298,25 +1331,9 @@
       try {
         let rows = null;
         try {
-          const res = await fetch(reqUrl, { redirect: "follow" });
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          const data = await res.json();
-          if (data && data.status === "ok" && Array.isArray(data.rows)) {
-            rows = data.rows;
-          } else {
-            throw new Error("Respons Apps Script tidak valid");
-          }
+          rows = await fetchAppsScriptFast(reqUrl);
         } catch (_) {
-          try {
-            const jsonpData = await fetchJsonp(reqUrl, 8500);
-            if (jsonpData && jsonpData.status === "ok" && Array.isArray(jsonpData.rows)) {
-              rows = jsonpData.rows;
-            } else {
-              throw new Error("Respons JSONP tidak valid");
-            }
-          } catch (__) {
-            rows = await loadFromGoogleViz(DEFAULT_SHEET_ID, currentTab);
-          }
+          rows = await loadFromGoogleViz(DEFAULT_SHEET_ID, currentTab);
         }
 
         currentRowsCache = rows || [];
@@ -1329,6 +1346,12 @@
         populateUnitDropdown(currentRowsCache);
         filterAndRender(currentRowsCache, q);
       } catch (err) {
+        // Coba ulang otomatis 1x jika cold-start Apps Script baru bangun
+        if (retryCount < 1) {
+          setTimeout(() => loadTabData(retryCount + 1), 1200);
+          return;
+        }
+
         let fallbackRows = null;
         try {
           const cachedStr = localStorage.getItem(cacheKey);
@@ -1601,8 +1624,11 @@
 
         const detailRowsHtml = allEntries
           .filter(([k]) => {
+            const upperK = k.trim().toUpperCase();
+            if (currentTab === "BATA LOG SAT" && (upperK === "FOTO" || upperK === "PHOTO" || upperK === "IMAGE")) {
+              return false;
+            }
             if (currentTab === "ARSIP") {
-              const upperK = k.trim().toUpperCase();
               const rawV = String(row[k] || "").trim();
               if (upperK.startsWith("DOKUMEN") || upperK.startsWith("KOLOM_") || rawV.startsWith("ARSIP_FILES_/") || rawV.startsWith("http") || rawV.startsWith("data:")) {
                 return false;
@@ -1612,11 +1638,28 @@
           })
           .map(([k, v]) => {
             const valStr = (v !== null && v !== undefined && String(v).trim() !== "") ? String(v).trim() : "-";
+            const upperK = k.trim().toUpperCase();
             const isUrl = valStr.startsWith("http://") || valStr.startsWith("https://");
-            const isPhotoField = ["FOTO", "PHOTO", "IMAGE"].includes(k.trim().toUpperCase());
-            const valueHtml = (isUrl && !isPhotoField)
-              ? `<a href="${escapeHtml(valStr)}" target="_blank" rel="noopener noreferrer" class="underline text-[#38bdf8] break-all">📎 Buka Dokumen / Tautan</a>`
-              : escapeHtml(valStr);
+            const isPhotoField = ["FOTO", "PHOTO", "IMAGE"].includes(upperK);
+            const isBataPhoneField = currentTab === "BATA LOG SAT" && (
+              upperK.includes("TELP") || upperK.includes("TELEPON") || upperK.includes("HP") || upperK.includes("WA")
+            );
+            const inlineWaUrl = isBataPhoneField ? buildWaLink(valStr) : "";
+
+            let valueHtml = escapeHtml(valStr);
+            if (isUrl && !isPhotoField) {
+              valueHtml = `<a href="${escapeHtml(valStr)}" target="_blank" rel="noopener noreferrer" class="underline text-[#38bdf8] break-all">📎 Buka Dokumen / Tautan</a>`;
+            } else if (inlineWaUrl) {
+              valueHtml = `
+                <div class="flex flex-wrap items-center gap-2.5 mt-1">
+                  <span>${escapeHtml(valStr)}</span>
+                  <a href="${escapeHtml(inlineWaUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white text-sm font-extrabold no-underline shadow-sm" title="Hubungi via WhatsApp">
+                    ${WA_SVG_ICON} Chat WA
+                  </a>
+                </div>
+              `;
+            }
+
             return `
               <div class="data-row">
                 <span class="data-label">${escapeHtml(k)}</span>
@@ -1702,21 +1745,37 @@
                   <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="touch-btn w-full no-underline bg-[#16a34a] text-white border-none">
                     ${WA_SVG_ICON} WhatsApp
                   </a>
-                  <a href="tel:${escapeHtml(cleanDigits)}" class="touch-btn btn-orange w-full no-underline">
+                  <a href="tel:${escapeHtml(cleanDigits)}" class="touch-btn btn-forest w-full no-underline">
                     📞 Telepon
                   </a>
                 </div>
               ` : ""}
-              <button type="button" class="touch-btn btn-outline w-full copy-btn">
-                📋 Salin Teks Rincian untuk WA
+              <button type="button" class="touch-btn btn-orange w-full copy-btn">
+                ${WA_SVG_ICON} Salin untuk WhatsApp
               </button>
             </div>
           `;
 
+        const bataThumbHtml = (currentTab === "BATA LOG SAT" && photoInfo) ? `
+          <div class="w-12 h-14 rounded-xl border-2 border-[#f97316] overflow-hidden flex-shrink-0 bg-[#13253e] shadow-xs flex items-center justify-center">
+            <img
+              src="${escapeHtml(photoInfo.imgSrc)}"
+              alt="Foto ${escapeHtml(titleText)}"
+              loading="lazy"
+              class="w-full h-full object-cover"
+              onerror="this.onerror=null;this.src='https://placehold.co/120x140/0f1e33/93c5fd?text=Foto';"
+            />
+          </div>
+        ` : "";
+
         itemEl.innerHTML = `
           <button type="button" class="table-row-summary" aria-expanded="false">
             <div class="flex items-center gap-3 min-w-0">
-              ${currentTab === "ARSIP" ? arsipThumbHtml : `<span class="row-number-badge">${escapeHtml(rowNumber)}</span>`}
+              ${currentTab === "ARSIP"
+                ? arsipThumbHtml
+                : currentTab === "BATA LOG SAT"
+                  ? `<span class="row-number-badge">${escapeHtml(rowNumber)}</span>${bataThumbHtml}`
+                  : `<span class="row-number-badge">${escapeHtml(rowNumber)}</span>`}
               <div class="min-w-0">
                 <div class="row-main-title">${escapeHtml(titleText)}</div>
                 <div class="row-sub-meta">${escapeHtml(subtitleText)}</div>
@@ -1822,6 +1881,8 @@
     function copyRowForWhatsApp(row, title) {
       const lines = [`*${currentTab} — ${title}*`];
       Object.entries(row).forEach(([k, v]) => {
+        const upperK = k.trim().toUpperCase();
+        if (currentTab === "BATA LOG SAT" && (upperK === "FOTO" || upperK === "PHOTO" || upperK === "IMAGE")) return;
         const val = (v !== null && v !== undefined && String(v).trim() !== "") ? String(v).trim() : "-";
         lines.push(`• ${k}: ${val}`);
       });
