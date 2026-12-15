@@ -1590,7 +1590,8 @@
         const waLines = filledEntries
           .filter(([k, v]) => k !== titleKey && !String(v).trim().startsWith("http") && !String(v).trim().startsWith("data:") && !(currentTab === "ARSIP" && (k.trim().toUpperCase().startsWith("DOKUMEN") || String(v).includes("ARSIP_FILES_"))))
           .map(([k, v]) => `• ${k}: ${String(v).trim()}`);
-        const waText = `*RINCIAN ${currentTab}*\n*${titleText}*\n` + waLines.join("\n");
+        const waHeaderTitle = currentTab === "NOMINATIF" ? "DATA PRIBADI" : `RINCIAN ${currentTab}`;
+        const waText = `*${waHeaderTitle}*\n*${titleText}*\n` + waLines.join("\n");
         const directWaShareUrl = `https://wa.me/?text=${encodeURIComponent(waText)}`;
 
         const itemEl = document.createElement("div");
@@ -1626,9 +1627,10 @@
               ${currentTab === "UKURAN KAPOR STAFLOG" ? `<button type="button" class="touch-btn btn-orange w-full sm:flex-1 edit-kapor-btn">✏️ Edit Ukuran Kapor</button>` : ""}
               ${currentTab === "NAMA PEJABAT" ? `<button type="button" class="touch-btn btn-orange w-full sm:flex-1 edit-pejabat-btn">✏️ Edit Data Pejabat</button>` : ""}
               ${waPhoneLink ? `<a href="${escapeHtml(waPhoneLink)}" target="_blank" rel="noopener noreferrer" class="touch-btn w-full sm:flex-1 bg-[#25D366] text-white no-underline shadow-sm">${WA_SVG_ICON}<span>Telpon WA (${escapeHtml(waPhoneLabel)})</span></a>` : ""}
-              <button type="button" class="touch-btn ${currentTab === "ARSIP" ? "btn-outline" : "btn-forest"} flex-1 copy-wa-btn">
-                📋 Salin Teks WA
-              </button>
+              ${currentTab === "NOMINATIF"
+                ? `<a href="${escapeHtml(directWaShareUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="touch-btn w-full sm:flex-1 bg-[#25D366] text-white no-underline shadow-sm">${WA_SVG_ICON}<span>Kirim Data Pribadi ke WA</span></a>`
+                : `<button type="button" class="touch-btn ${currentTab === "ARSIP" ? "btn-outline" : "btn-forest"} flex-1 copy-wa-btn">📋 Salin Teks WA</button>`
+              }
               ${linkUrl && currentTab !== "ARSIP" ? `<a href="${escapeHtml(linkUrl)}" target="_blank" rel="noopener noreferrer" class="touch-btn btn-orange flex-1 no-underline">🔗 Buka Tautan</a>` : ""}
             </div>
           </div>
@@ -1689,10 +1691,12 @@
         }
 
         const copyBtn = itemEl.querySelector(".copy-wa-btn");
-        copyBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          copyToClipboard(waText);
-        });
+        if (copyBtn) {
+          copyBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            copyToClipboard(waText);
+          });
+        }
 
         bodyEl.appendChild(itemEl);
 
