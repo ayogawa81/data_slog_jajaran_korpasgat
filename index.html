@@ -1306,9 +1306,15 @@
       if (countEl) {
         const shown = Math.min(filtered.length, visibleLimit);
         const unitNote = selectedUnitFilter ? ` • Satuan ${selectedUnitFilter}` : "";
+        const itemUnitLabel = (
+          currentTab === "NOMINATIF" ||
+          currentTab === "NAMA PEJABAT" ||
+          currentTab === "BATA LOG SAT" ||
+          currentTab === "UKURAN KAPOR STAFLOG"
+        ) ? "personel" : "barang";
         countEl.textContent = filtered.length > shown
-          ? `Tampil ${shown} dari ${filtered.length} barang${unitNote}`
-          : `${filtered.length} barang${unitNote}`;
+          ? `Tampil ${shown} dari ${filtered.length} ${itemUnitLabel}${unitNote}`
+          : `${filtered.length} ${itemUnitLabel}${unitNote}`;
       }
 
       currentFilteredRows = filtered;
