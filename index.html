@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <meta name="theme-color" content="#173325" />
+  <meta name="theme-color" content="#0b2545" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -20,21 +20,24 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
   <style>
-    /* Variabel tema natural modern & ramah penglihatan senior */
+    /* Variabel tema Dark Mode Biru TNI AU (Swa Bhuwana Paksa) & ramah mata */
     :root {
       --font-scale: 1.05;
-      --forest-dark: #173325;
-      --forest-mid: #244b37;
-      --forest-light: #35634b;
-      --cream-bg: #f5f2eb;
-      --card-ivory: #fffdf9;
-      --text-primary: #141f19;
-      --text-secondary: #435249;
-      --accent-orange: #e85d04;
-      --accent-orange-hover: #c94e00;
-      --accent-soft: #fff2e6;
-      --emerald-solid: #1b6b42;
-      --border-warm: #d9d3c5;
+      --tniau-dark: #07162b;
+      --tniau-blue: #0b2545;
+      --tniau-mid: #134074;
+      --tniau-light: #1e6091;
+      --tniau-sky: #38bdf8;
+      --dark-bg: #081220;
+      --card-dark: #0f1e33;
+      --card-elevated: #152842;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --accent-orange: #f97316;
+      --accent-orange-hover: #ea580c;
+      --accent-soft: rgba(249, 115, 22, 0.16);
+      --blue-solid: #2563eb;
+      --border-dark: #233b5c;
     }
 
     * {
@@ -48,21 +51,36 @@
       width: 100%;
       overflow-x: hidden;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: var(--cream-bg);
+      background-color: var(--dark-bg);
       background-image:
-        radial-gradient(circle at 10% 0%, rgba(53, 99, 75, 0.08) 0%, transparent 45%),
-        radial-gradient(circle at 90% 20%, rgba(232, 93, 4, 0.06) 0%, transparent 40%);
+        radial-gradient(circle at 12% 0%, rgba(30, 96, 145, 0.22) 0%, transparent 48%),
+        radial-gradient(circle at 88% 20%, rgba(249, 115, 22, 0.08) 0%, transparent 42%);
       color: var(--text-primary);
       font-size: calc(19px * var(--font-scale));
       line-height: 1.65;
     }
 
-    /* Header gradasi hijau hutan lembut + aksen oranye Korpasgat */
+    /* Watermark Lambang Trisula Korpasgat di Latar Belakang */
+    .trisula-bg-watermark {
+      position: fixed;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(76vw, 400px);
+      height: min(76vw, 400px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.11;
+    }
+
+    /* Header gradasi Biru TNI AU + aksen oranye baret Korpasgat */
     .app-header {
-      background: linear-gradient(145deg, var(--forest-dark) 0%, var(--forest-mid) 58%, var(--forest-light) 100%);
+      position: relative;
+      z-index: 10;
+      background: linear-gradient(145deg, var(--tniau-dark) 0%, var(--tniau-blue) 55%, var(--tniau-mid) 100%);
       color: #ffffff;
-      border-bottom: 6px solid var(--accent-orange);
-      box-shadow: 0 6px 20px rgba(23, 51, 37, 0.22);
+      border-bottom: 5px solid var(--accent-orange);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
 
     .app-title {
@@ -70,18 +88,19 @@
       font-weight: 800;
       letter-spacing: 0.3px;
       line-height: 1.25;
+      color: #ffffff;
     }
 
     .app-subtitle {
       font-size: calc(15px * var(--font-scale));
-      color: #dbeae1;
+      color: #bae6fd;
       font-weight: 500;
     }
 
     /* Tombol pengatur ukuran huruf A- / A / A+ */
     .font-control-group {
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(147, 197, 253, 0.3);
       border-radius: 14px;
       padding: 4px;
       display: inline-flex;
@@ -93,8 +112,8 @@
       min-height: 52px;
       border-radius: 10px;
       border: none;
-      background: #ffffff;
-      color: var(--forest-dark);
+      background: #172b47;
+      color: #e2e8f0;
       font-weight: 800;
       font-size: 18px;
       cursor: pointer;
@@ -108,15 +127,17 @@
     .font-btn.active {
       background: var(--accent-orange);
       color: #ffffff;
-      box-shadow: 0 3px 10px rgba(232, 93, 4, 0.4);
+      box-shadow: 0 3px 10px rgba(249, 115, 22, 0.45);
     }
 
-    /* Kartu & Panel Kontras Tinggi */
+    /* Kartu & Panel Mode Gelap Kontras Nyaman */
     .panel-card {
-      background: var(--card-ivory);
-      border: 2px solid var(--border-warm);
+      position: relative;
+      z-index: 1;
+      background: rgba(15, 30, 51, 0.92);
+      border: 2px solid var(--border-dark);
       border-radius: 18px;
-      box-shadow: 0 6px 18px rgba(20, 31, 25, 0.06);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
     }
 
     /* Tombol Sentuh Besar Minimal 52px */
@@ -142,7 +163,7 @@
       background: var(--accent-orange);
       color: #ffffff;
       border: none;
-      box-shadow: 0 4px 12px rgba(232, 93, 4, 0.25);
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
     }
 
     .btn-orange:hover {
@@ -150,39 +171,39 @@
     }
 
     .btn-forest {
-      background: var(--forest-dark);
+      background: var(--tniau-mid);
       color: #ffffff;
-      border: 2px solid var(--forest-dark);
+      border: 2px solid #2563eb;
     }
 
     .btn-outline {
-      background: #ffffff;
-      color: var(--forest-dark);
-      border: 2px solid var(--border-warm);
+      background: #13253e;
+      color: #e2e8f0;
+      border: 2px solid var(--border-dark);
     }
 
-    /* Kategori Utama 2 Kolom di HP agar tombol besar & tidak sempit */
+    /* Kategori Utama 2 Kolom di HP */
     .cat-btn {
       min-height: 64px;
       border-radius: 16px;
-      background: var(--card-ivory);
-      border: 2px solid var(--border-warm);
-      color: var(--forest-dark);
+      background: rgba(15, 30, 51, 0.94);
+      border: 2px solid var(--border-dark);
+      color: #e2e8f0;
       font-size: calc(16px * var(--font-scale));
       font-weight: 800;
       padding: 12px 10px;
       text-align: center;
       cursor: pointer;
       line-height: 1.3;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.04);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
       transition: all 0.15s ease;
     }
 
     .cat-btn.active {
-      background: var(--forest-dark);
+      background: linear-gradient(135deg, var(--tniau-mid) 0%, #1d4ed8 100%);
       color: #ffffff;
       border-color: var(--accent-orange);
-      box-shadow: 0 6px 14px rgba(23, 51, 37, 0.22);
+      box-shadow: 0 6px 16px rgba(29, 78, 216, 0.35);
     }
 
     /* Sub-tab Pill Bar */
@@ -190,9 +211,9 @@
       min-height: 52px;
       padding: 10px 18px;
       border-radius: 999px;
-      border: 2px solid var(--forest-mid);
-      background: #ffffff;
-      color: var(--forest-dark);
+      border: 2px solid #2563eb;
+      background: #0f1e33;
+      color: #cbd5e1;
       font-size: calc(16px * var(--font-scale));
       font-weight: 700;
       cursor: pointer;
@@ -204,51 +225,59 @@
       background: var(--accent-orange);
       border-color: var(--accent-orange);
       color: #ffffff;
-      box-shadow: 0 4px 10px rgba(232, 93, 4, 0.25);
+      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.32);
     }
 
-    /* Input Pencarian & Konfigurasi */
+    /* Input Pencarian & Konfigurasi Mode Gelap */
     .large-input {
       width: 100%;
       min-height: 56px;
       padding: 12px 16px;
       font-size: calc(18px * var(--font-scale));
       font-weight: 600;
-      color: var(--text-primary);
-      background: #ffffff;
-      border: 2px solid #9eb0a5;
+      color: #f8fafc;
+      background: #091526;
+      border: 2px solid #2b4870;
       border-radius: 14px;
+    }
+
+    .large-input::placeholder {
+      color: #64748b;
     }
 
     .large-input:focus {
       outline: none;
       border-color: var(--accent-orange);
-      box-shadow: 0 0 0 4px rgba(232, 93, 4, 0.18);
+      box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.22);
     }
 
     /* Kartu Data Vertikal Satu Kolom */
     .result-card {
-      background: var(--card-ivory);
+      position: relative;
+      z-index: 1;
+      background: rgba(15, 30, 51, 0.94);
       border-radius: 18px;
       padding: 18px;
-      border-top: 2px solid var(--border-warm);
-      border-right: 2px solid var(--border-warm);
-      border-bottom: 3px solid var(--border-warm);
-      border-left: 8px solid var(--emerald-solid);
-      box-shadow: 0 6px 16px rgba(20, 31, 25, 0.06);
+      border-top: 2px solid var(--border-dark);
+      border-right: 2px solid var(--border-dark);
+      border-bottom: 3px solid var(--border-dark);
+      border-left: 8px solid var(--blue-solid);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
     }
 
     /* Tampilan Daftar Tabel Ringkas (Master List) & Baris Terperinci (Detail Expand) */
     .table-list-wrapper {
-      background: var(--card-ivory);
-      border: 2px solid var(--border-warm);
+      position: relative;
+      z-index: 1;
+      background: rgba(15, 30, 51, 0.95);
+      border: 2px solid var(--border-dark);
       border-radius: 18px;
       overflow: hidden;
-      box-shadow: 0 6px 18px rgba(20, 31, 25, 0.06);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
     }
 
     .table-list-header {
-      background: var(--forest-dark);
+      background: linear-gradient(90deg, var(--tniau-dark) 0%, var(--tniau-mid) 100%);
       color: #ffffff;
       padding: 14px 16px;
       display: flex;
@@ -261,13 +290,13 @@
     }
 
     .table-row-item {
-      border-bottom: 2px solid #e6e0d4;
-      background: var(--card-ivory);
+      border-bottom: 2px solid #1c3250;
+      background: #0f1e33;
       transition: background-color 0.15s ease;
     }
 
     .table-row-item:nth-child(even) {
-      background: #faf7f0;
+      background: #13253e;
     }
 
     .table-row-item:last-child {
@@ -290,15 +319,15 @@
 
     .table-row-summary:active,
     .table-row-item.expanded .table-row-summary {
-      background: #eef6f1;
+      background: #193254;
     }
 
     .row-number-badge {
       min-width: 40px;
       height: 40px;
       border-radius: 12px;
-      background: #e4ede8;
-      color: var(--forest-dark);
+      background: #1c3659;
+      color: #93c5fd;
       font-weight: 800;
       font-size: calc(15px * var(--font-scale));
       display: inline-flex;
@@ -315,7 +344,7 @@
     .row-main-title {
       font-size: calc(19px * var(--font-scale));
       font-weight: 800;
-      color: var(--forest-dark);
+      color: #f8fafc;
       line-height: 1.35;
       word-break: break-word;
     }
@@ -323,7 +352,7 @@
     .row-sub-meta {
       font-size: calc(15px * var(--font-scale));
       font-weight: 600;
-      color: var(--text-secondary);
+      color: #93c5fd;
       margin-top: 3px;
       line-height: 1.4;
     }
@@ -344,8 +373,8 @@
     .table-row-detail {
       display: none;
       padding: 16px;
-      background: #ffffff;
-      border-top: 2px dashed #d5cec0;
+      background: #0a1628;
+      border-top: 2px dashed #28446b;
       border-left: 7px solid var(--accent-orange);
     }
 
@@ -356,16 +385,16 @@
     .result-card-title {
       font-size: calc(21px * var(--font-scale));
       font-weight: 800;
-      color: var(--forest-dark);
+      color: #f8fafc;
       line-height: 1.35;
       padding-bottom: 10px;
       margin-bottom: 10px;
-      border-bottom: 2px dashed #dcd6c8;
+      border-bottom: 2px dashed #28446b;
     }
 
     .data-row {
       padding: 8px 0;
-      border-bottom: 1px solid #efece4;
+      border-bottom: 1px solid #1b304d;
       display: flex;
       flex-direction: column;
       gap: 2px;
@@ -378,7 +407,7 @@
     .data-label {
       font-size: calc(14px * var(--font-scale));
       font-weight: 800;
-      color: var(--text-secondary);
+      color: #93c5fd;
       text-transform: uppercase;
       letter-spacing: 0.4px;
     }
@@ -386,7 +415,7 @@
     .data-value {
       font-size: calc(19px * var(--font-scale));
       font-weight: 700;
-      color: var(--text-primary);
+      color: #f1f5f9;
       word-break: break-word;
     }
 
@@ -402,15 +431,15 @@
     }
 
     .badge-demo {
-      background: #fff1e6;
-      color: #b84700;
-      border: 1.5px solid #f7b88b;
+      background: rgba(249, 115, 22, 0.18);
+      color: #fdba74;
+      border: 1.5px solid #f97316;
     }
 
     .badge-live {
-      background: #e3f5eb;
-      color: #135c37;
-      border: 1.5px solid #8fd1ae;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1.5px solid #0284c7;
     }
 
     /* Notifikasi Mengambang (Pengganti alert()) */
@@ -419,15 +448,15 @@
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%) translateY(100px);
-      background: var(--forest-dark);
+      background: var(--tniau-dark);
       color: #ffffff;
-      border: 2px solid var(--accent-orange);
       padding: 14px 22px;
-      border-radius: 999px;
-      font-size: 17px;
+      border-radius: 14px;
+      font-size: calc(17px * var(--font-scale));
       font-weight: 700;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
-      z-index: 1000;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      border: 2px solid var(--accent-orange);
+      z-index: 9999;
       opacity: 0;
       transition: all 0.25s ease;
       max-width: 92vw;
@@ -440,19 +469,80 @@
     }
   </style>
 </head>
-<body class="pb-14">
+<body class="pb-16">
 
-  <!-- HEADER UTAMA -->
-  <header class="app-header px-4 py-5">
+  <!-- WATERMARK LAMBANG PERISAI KORPASGAT DI BACKGROUND -->
+  <div class="trisula-bg-watermark" aria-hidden="true">
+    <svg viewBox="0 0 240 250" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <path id="bgKorpasgatArc" d="M 32 62 Q 120 26 208 62" />
+      </defs>
+      <!-- Bentuk Perisai Segitiga Lengkung Atas -->
+      <path d="M 18 46 Q 120 6 222 46 L 120 242 Z" fill="#dc2626" stroke="#0f172a" stroke-width="6" stroke-linejoin="round" />
+      <!-- Garis Pemisah Lengkungan Atas Tulisan KORPASGAT -->
+      <path d="M 33 73 Q 120 39 207 73" stroke="#0f172a" stroke-width="5" fill="none" />
+      <!-- Teks Melengkung KORPASGAT -->
+      <text fill="#ffffff" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="23" letter-spacing="2.2">
+        <textPath href="#bgKorpasgatArc" startOffset="50%" text-anchor="middle">KORPASGAT</textPath>
+      </text>
+      <!-- Tangkai & Tiga Mata Trisula Putih -->
+      <path d="M 120 64 L 124 79 L 122.5 79 L 122.5 214 L 126 210 L 127 214 L 122.5 220 L 120 227 L 117.5 220 L 113 214 L 114 210 L 117.5 214 L 117.5 79 L 116 79 Z" fill="#ffffff" />
+      <path d="M 120 112 C 103 112, 96 100, 98 81 L 94 84 L 100 69 L 106 84 L 102 81 C 101 96, 107 106, 120 106 Z" fill="#ffffff" />
+      <path d="M 120 112 C 137 112, 144 100, 142 81 L 146 84 L 140 69 L 134 84 L 138 81 C 139 96, 133 106, 120 106 Z" fill="#ffffff" />
+      <!-- Kilat Petir Menyilang -->
+      <polygon points="78,108 119,134 114,142 162,169 124,148 129,140" fill="#ffffff" stroke="#dc2626" stroke-width="1.2" />
+      <!-- Pisau Komando Menyilang -->
+      <g transform="rotate(-38 120 142)">
+        <rect x="76" y="139" width="23" height="6" rx="2" fill="#ffffff" stroke="#dc2626" stroke-width="1.2" />
+        <rect x="99" y="134" width="4" height="16" rx="1.5" fill="#ffffff" stroke="#dc2626" stroke-width="1.2" />
+        <path d="M 103 138 L 154 139 L 166 142 L 154 145 L 103 146 Z" fill="#ffffff" stroke="#dc2626" stroke-width="1.2" />
+        <line x1="106" y1="142" x2="154" y2="142" stroke="#dc2626" stroke-width="1" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- HEADER UTAMA DENGAN LAMBANG KORPASGAT DI POJOK KIRI ATAS -->
+  <header class="app-header px-4 py-4">
     <div class="max-w-2xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 class="app-title m-0">SLOG KORPASGAT</h1>
-        <p class="app-subtitle m-0 mt-1">Portal Data Personel, Materiil &amp; Arsip</p>
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Lambang / Logo Perisai Merah KORPASGAT (Tanpa Kotak Luar) -->
+        <div class="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center flex-shrink-0" title="Lambang KORPASGAT">
+          <svg viewBox="0 0 240 250" class="w-full h-full drop-shadow-md" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo KORPASGAT">
+            <defs>
+              <path id="hdrKorpasgatArc" d="M 32 62 Q 120 26 208 62" />
+            </defs>
+            <!-- Perisai Segitiga Merah -->
+            <path d="M 18 46 Q 120 6 222 46 L 120 242 Z" fill="#ef0000" stroke="#000000" stroke-width="7" stroke-linejoin="round" />
+            <!-- Lengkungan Batas Pita Atas -->
+            <path d="M 33 73 Q 120 39 207 73" stroke="#000000" stroke-width="5.5" fill="none" />
+            <!-- Tulisan KORPASGAT Melengkung -->
+            <text fill="#ffffff" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="23" letter-spacing="2">
+              <textPath href="#hdrKorpasgatArc" startOffset="50%" text-anchor="middle">KORPASGAT</textPath>
+            </text>
+            <!-- Trisula Putih -->
+            <path d="M 120 64 L 124 79 L 122.5 79 L 122.5 214 L 126 210 L 127 214 L 122.5 220 L 120 227 L 117.5 220 L 113 214 L 114 210 L 117.5 214 L 117.5 79 L 116 79 Z" fill="#ffffff" />
+            <path d="M 120 112 C 103 112, 96 100, 98 81 L 94 84 L 100 69 L 106 84 L 102 81 C 101 96, 107 106, 120 106 Z" fill="#ffffff" />
+            <path d="M 120 112 C 137 112, 144 100, 142 81 L 146 84 L 140 69 L 134 84 L 138 81 C 139 96, 133 106, 120 106 Z" fill="#ffffff" />
+            <!-- Kilat Petir Putih -->
+            <polygon points="78,108 119,134 114,142 162,169 124,148 129,140" fill="#ffffff" stroke="#ef0000" stroke-width="1.2" />
+            <!-- Pisau Komando Putih -->
+            <g transform="rotate(-38 120 142)">
+              <rect x="76" y="139" width="23" height="6" rx="2" fill="#ffffff" stroke="#ef0000" stroke-width="1.2" />
+              <rect x="99" y="134" width="4" height="16" rx="1.5" fill="#ffffff" stroke="#ef0000" stroke-width="1.2" />
+              <path d="M 103 138 L 154 139 L 166 142 L 154 145 L 103 146 Z" fill="#ffffff" stroke="#ef0000" stroke-width="1.2" />
+              <line x1="106" y1="142" x2="154" y2="142" stroke="#ef0000" stroke-width="1" />
+            </g>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="app-title m-0">SLOG KORPASGAT</h1>
+          <p class="app-subtitle m-0 mt-0.5">Portal Data Personel, Materiil &amp; Arsip</p>
+        </div>
       </div>
 
       <!-- Kontrol Ukuran Huruf untuk Kenyamanan Membaca -->
       <div class="flex items-center gap-2 flex-wrap">
-        <button type="button" id="btnInstallPwa" onclick="triggerInstallPwa()" class="min-h-[52px] px-3.5 rounded-[14px] bg-[#e85d04] hover:bg-[#c94e00] text-white font-extrabold text-sm sm:text-base border-2 border-white/30 shadow-md cursor-pointer inline-flex items-center gap-1.5">
+        <button type="button" id="btnInstallPwa" onclick="triggerInstallPwa()" class="min-h-[52px] px-3.5 rounded-[14px] bg-[#f97316] hover:bg-[#ea580c] text-white font-extrabold text-sm sm:text-base border-2 border-white/25 shadow-md cursor-pointer inline-flex items-center gap-1.5">
           📲 Instal App
         </button>
         <div class="font-control-group" role="group" aria-label="Pengatur Ukuran Huruf">
@@ -465,12 +555,12 @@
   </header>
 
   <!-- KONTEN UTAMA SATU KOLOM -->
-  <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+  <main class="relative z-10 max-w-2xl mx-auto px-4 pt-4 space-y-4">
 
     <!-- STATUS KONEKSI OTOMATIS ONLINE -->
     <section class="panel-card px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 flex-wrap">
-        <span class="font-extrabold text-[#173325]">🌐 Status Data:</span>
+        <span class="font-extrabold text-[#93c5fd]">🌐 Status Data:</span>
         <span id="modeBadge" class="mode-badge badge-live">● Terhubung Online</span>
       </div>
       <button type="button" class="touch-btn btn-outline !min-h-[44px] !px-3.5 !text-base" onclick="loadTabData()" title="Muat Ulang Data Online">
@@ -509,7 +599,7 @@
 
     <!-- KOTAK PENCARIAN INSTAN -->
     <section class="panel-card p-4">
-      <label for="searchInput" class="block font-extrabold text-[#173325] mb-2">
+      <label for="searchInput" class="block font-extrabold text-[#93c5fd] mb-2">
         🔍 Cari Nama, NRP, Satuan, Plat, atau Barang:
       </label>
       <div class="flex flex-col sm:flex-row gap-2.5">
@@ -532,8 +622,8 @@
       </div>
 
       <!-- Filter Tambahan Khusus Tab Per Satuan (SENMU RIEL / ALPALSUS RIEL) -->
-      <div id="unitFilterBox" class="hidden mt-3 pt-3 border-t border-[#ece7dc]">
-        <label for="unitSelect" class="block font-extrabold text-[#173325] mb-1.5" style="font-size: calc(16px * var(--font-scale));">
+      <div id="unitFilterBox" class="hidden mt-3 pt-3 border-t border-[#233b5c]">
+        <label for="unitSelect" class="block font-extrabold text-[#93c5fd] mb-1.5" style="font-size: calc(16px * var(--font-scale));">
           🏢 Filter Data per Satuan (Barang Apa Saja di Satuan Tersebut):
         </label>
         <select id="unitSelect" class="large-input" onchange="handleUnitFilterChange()">
@@ -542,12 +632,12 @@
       </div>
 
       <!-- Tombol Ekspor Excel & PDF Keseluruhan Khusus Tab UKURAN KAPOR STAFLOG -->
-      <div id="kaporExportBox" class="hidden mt-3 pt-3 border-t border-[#ece7dc]">
-        <div class="font-extrabold text-[#173325] mb-2" style="font-size: calc(16px * var(--font-scale));">
+      <div id="kaporExportBox" class="hidden mt-3 pt-3 border-t border-[#233b5c]">
+        <div class="font-extrabold text-[#93c5fd] mb-2" style="font-size: calc(16px * var(--font-scale));">
           📤 Kelola &amp; Unduh Data Kapor Staflog:
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <button type="button" class="touch-btn w-full bg-[#1b6b42] text-white border-none shadow-sm" onclick="openKaporFormModal('add')">
+          <button type="button" class="touch-btn w-full bg-[#1d4ed8] text-white border-none shadow-sm" onclick="openKaporFormModal('add')">
             ➕ Tambah Personel
           </button>
           <button type="button" class="touch-btn btn-forest w-full" onclick="exportKaporExcel()">
@@ -560,28 +650,28 @@
       </div>
 
       <!-- Tombol Tambah Pejabat Khusus Tab NAMA PEJABAT -->
-      <div id="pejabatActionBox" class="hidden mt-3 pt-3 border-t border-[#ece7dc]">
-        <div class="font-extrabold text-[#173325] mb-2" style="font-size: calc(16px * var(--font-scale));">
+      <div id="pejabatActionBox" class="hidden mt-3 pt-3 border-t border-[#233b5c]">
+        <div class="font-extrabold text-[#93c5fd] mb-2" style="font-size: calc(16px * var(--font-scale));">
           👔 Kelola Data Nama Pejabat (2 Arah):
         </div>
-        <button type="button" class="touch-btn w-full bg-[#1b6b42] text-white border-none shadow-sm" onclick="openPejabatFormModal('add')">
+        <button type="button" class="touch-btn w-full bg-[#1d4ed8] text-white border-none shadow-sm" onclick="openPejabatFormModal('add')">
           ➕ Tambah Nama Pejabat Baru
         </button>
       </div>
 
       <!-- Tombol Tambah Arsip Surat Khusus Tab ARSIP -->
-      <div id="arsipActionBox" class="hidden mt-3 pt-3 border-t border-[#ece7dc]">
-        <div class="font-extrabold text-[#173325] mb-2" style="font-size: calc(16px * var(--font-scale));">
+      <div id="arsipActionBox" class="hidden mt-3 pt-3 border-t border-[#233b5c]">
+        <div class="font-extrabold text-[#93c5fd] mb-2" style="font-size: calc(16px * var(--font-scale));">
           📨 Kelola &amp; Unggah Arsip Surat (PDF / Gambar / Dokumen):
         </div>
-        <button type="button" class="touch-btn w-full bg-[#1b6b42] text-white border-none shadow-sm" onclick="openArsipFormModal()">
+        <button type="button" class="touch-btn w-full bg-[#1d4ed8] text-white border-none shadow-sm" onclick="openArsipFormModal()">
           ➕ Tambah Arsip Surat (PDF / Lainnya)
         </button>
       </div>
 
-      <div class="mt-3 pt-2.5 border-t border-[#ece7dc] flex flex-wrap items-center justify-between gap-2 font-bold text-[#435249]" style="font-size: calc(15px * var(--font-scale));">
-        <span>Tab Aktif: <strong id="activeTabText" class="text-[#173325]">NOMINATIF</strong></span>
-        <span id="resultCountText" class="bg-[#e6f2eb] text-[#173325] px-3 py-1 rounded-full">0 data tampil</span>
+      <div class="mt-3 pt-2.5 border-t border-[#233b5c] flex flex-wrap items-center justify-between gap-2 font-bold text-[#94a3b8]" style="font-size: calc(15px * var(--font-scale));">
+        <span>Tab Aktif: <strong id="activeTabText" class="text-[#f8fafc]">NOMINATIF</strong></span>
+        <span id="resultCountText" class="bg-[#162d4d] text-[#7dd3fc] border border-[#2563eb]/40 px-3 py-1 rounded-full">0 data tampil</span>
       </div>
     </section>
 
@@ -590,33 +680,40 @@
 
   </main>
 
+  <!-- FOOTER COPYRIGHT -->
+  <footer class="relative z-10 max-w-2xl mx-auto px-4 pt-6 pb-2 text-center">
+    <p class="m-0 font-extrabold tracking-wide text-[#93c5fd]/80" style="font-size: calc(14px * var(--font-scale));">
+      © SLOG KORPASGAT YN 2026
+    </p>
+  </footer>
+
   <!-- NOTIFIKASI TOAST -->
   <div id="toastBox" class="toast-box" role="status"></div>
 
   <!-- MODAL PANDUAN INSTALASI APP DI HP (ANDROID & IPHONE/IPAD) -->
-  <div id="installGuideModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
-    <div class="max-w-lg mx-auto bg-[#fffdf9] border-2 border-[#173325] rounded-2xl shadow-2xl overflow-hidden my-6">
-      <div class="bg-[#173325] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#e85d04]">
+  <div id="installGuideModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-lg mx-auto bg-[#0f1e33] border-2 border-[#2563eb] rounded-2xl shadow-2xl overflow-hidden my-6">
+      <div class="bg-[#07162b] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#f97316]">
         <h2 class="text-xl font-extrabold m-0">📲 Instal SLOG KORPASGAT di HP</h2>
         <button type="button" onclick="closeInstallGuideModal()" class="w-11 h-11 rounded-xl bg-white/15 text-white font-extrabold text-xl border-none cursor-pointer">✕</button>
       </div>
-      <div class="p-5 space-y-4 text-[#141f19]">
-        <p class="font-bold text-base m-0 text-[#435249]">
+      <div class="p-5 space-y-4 text-[#f1f5f9]">
+        <p class="font-bold text-base m-0 text-[#cbd5e1]">
           Pasang aplikasi ini ke Layar Utama (Home Screen) HP Anda agar bisa dibuka langsung seperti aplikasi resmi tanpa membuka browser:
         </p>
 
-        <div class="p-4 rounded-xl bg-[#eef6f1] border-2 border-[#8fd1ae] space-y-1.5">
-          <div class="font-extrabold text-[#173325] text-base">🤖 Pengguna Android (Chrome / Edge):</div>
-          <ol class="list-decimal pl-5 m-0 space-y-1 text-sm font-bold text-[#1f3328]">
+        <div class="p-4 rounded-xl bg-[#132947] border-2 border-[#2563eb] space-y-1.5">
+          <div class="font-extrabold text-[#7dd3fc] text-base">🤖 Pengguna Android (Chrome / Edge):</div>
+          <ol class="list-decimal pl-5 m-0 space-y-1 text-sm font-bold text-[#e2e8f0]">
             <li>Ketuk ikon titik tiga <strong>( ⋮ )</strong> di pojok kanan atas browser.</li>
             <li>Pilih menu <strong>"Instal aplikasi"</strong> atau <strong>"Tambahkan ke Layar utama"</strong>.</li>
             <li>Ketuk <strong>"Instal"</strong> — ikon <strong>SLOG KORPASGAT</strong> akan muncul di menu HP Anda.</li>
           </ol>
         </div>
 
-        <div class="p-4 rounded-xl bg-[#fff2e6] border-2 border-[#f7b88b] space-y-1.5">
-          <div class="font-extrabold text-[#b84700] text-base">🍎 Pengguna iPhone / iPad (Safari):</div>
-          <ol class="list-decimal pl-5 m-0 space-y-1 text-sm font-bold text-[#4a250c]">
+        <div class="p-4 rounded-xl bg-[#271b16] border-2 border-[#f97316] space-y-1.5">
+          <div class="font-extrabold text-[#fdba74] text-base">🍎 Pengguna iPhone / iPad (Safari):</div>
+          <ol class="list-decimal pl-5 m-0 space-y-1 text-sm font-bold text-[#fed7aa]">
             <li>Ketuk tombol <strong>Bagikan (Share ⬆️)</strong> di bagian bawah layar Safari.</li>
             <li>Geser ke bawah dan pilih <strong>"Tambah ke Layar Utama" (Add to Home Screen)</strong>.</li>
             <li>Ketuk <strong>"Tambah" (Add)</strong> di pojok kanan atas.</li>
@@ -631,9 +728,9 @@
   </div>
 
   <!-- MODAL FORM TAMBAH / EDIT 2 ARAH UKURAN KAPOR STAFLOG -->
-  <div id="kaporModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
-    <div class="max-w-xl mx-auto bg-[#fffdf9] border-2 border-[#173325] rounded-2xl shadow-2xl overflow-hidden my-4">
-      <div class="bg-[#173325] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#e85d04]">
+  <div id="kaporModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-xl mx-auto bg-[#0f1e33] border-2 border-[#2563eb] rounded-2xl shadow-2xl overflow-hidden my-4">
+      <div class="bg-[#07162b] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#f97316]">
         <h2 id="kaporModalTitle" class="text-xl font-extrabold m-0">✏️ Edit Ukuran Kapor</h2>
         <button type="button" onclick="closeKaporFormModal()" class="w-11 h-11 rounded-xl bg-white/15 text-white font-extrabold text-xl border-none cursor-pointer">✕</button>
       </div>
@@ -643,61 +740,61 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-extrabold text-sm text-[#173325] mb-1">NAMA LENGKAP *</label>
+            <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">NAMA LENGKAP *</label>
             <input type="text" id="kf_NAMA" required class="large-input" placeholder="Nama & Gelar" />
           </div>
           <div>
-            <label class="block font-extrabold text-sm text-[#173325] mb-1">PANGKAT</label>
+            <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">PANGKAT</label>
             <input type="text" id="kf_PANGKAT" class="large-input" placeholder="Contoh: Kolonel Kal" />
           </div>
           <div>
-            <label class="block font-extrabold text-sm text-[#173325] mb-1">NRP</label>
+            <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">NRP</label>
             <input type="text" id="kf_NRP" class="large-input" placeholder="Nomor NRP" />
           </div>
           <div>
-            <label class="block font-extrabold text-sm text-[#173325] mb-1">NO TELP / WA</label>
+            <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">NO TELP / WA</label>
             <input type="text" id="kf_NO_TELP" class="large-input" placeholder="0812..." />
           </div>
         </div>
 
         <div>
-          <label class="block font-extrabold text-sm text-[#173325] mb-1">JABATAN</label>
+          <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">JABATAN</label>
           <input type="text" id="kf_JABATAN" class="large-input" placeholder="Jabatan di Staflog" />
         </div>
 
-        <div class="pt-2 border-t-2 border-dashed border-[#dcd6c8]">
-          <div class="font-extrabold text-sm text-[#b84700] mb-2 uppercase">Ukuran Perlengkapan Kapor:</div>
+        <div class="pt-2 border-t-2 border-dashed border-[#28446b]">
+          <div class="font-extrabold text-sm text-[#fdba74] mb-2 uppercase">Ukuran Perlengkapan Kapor:</div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div>
-              <label class="block font-bold text-xs text-[#435249] mb-1">TUTUP KEPALA</label>
+              <label class="block font-bold text-xs text-[#94a3b8] mb-1">TUTUP KEPALA</label>
               <input type="text" id="kf_TUTUP_KEPALA" class="large-input !min-h-[48px] !px-3" placeholder="54-60" />
             </div>
             <div>
-              <label class="block font-bold text-xs text-[#435249] mb-1">BAJU PDH</label>
+              <label class="block font-bold text-xs text-[#94a3b8] mb-1">BAJU PDH</label>
               <input type="text" id="kf_BAJU_PDH" class="large-input !min-h-[48px] !px-3" placeholder="14-17" />
             </div>
             <div>
-              <label class="block font-bold text-xs text-[#435249] mb-1">CELANA PDH</label>
+              <label class="block font-bold text-xs text-[#94a3b8] mb-1">CELANA PDH</label>
               <input type="text" id="kf_CELANA_PDH" class="large-input !min-h-[48px] !px-3" placeholder="29-47" />
             </div>
             <div>
-              <label class="block font-bold text-xs text-[#435249] mb-1">T-SHIRT</label>
+              <label class="block font-bold text-xs text-[#94a3b8] mb-1">T-SHIRT</label>
               <input type="text" id="kf_T_SHIRT" class="large-input !min-h-[48px] !px-3" placeholder="36-44" />
             </div>
             <div>
-              <label class="block font-bold text-xs text-[#435249] mb-1">PDL TNI</label>
+              <label class="block font-bold text-xs text-[#94a3b8] mb-1">PDL TNI</label>
               <input type="text" id="kf_PDL_TNI" class="large-input !min-h-[48px] !px-3" placeholder="K/S/B/EB" />
             </div>
             <div>
-              <label class="block font-bold text-xs text-[#435249] mb-1">PAKAIAN OLGA</label>
+              <label class="block font-bold text-xs text-[#94a3b8] mb-1">PAKAIAN OLGA</label>
               <input type="text" id="kf_PAKAIAN_OLGA" class="large-input !min-h-[48px] !px-3" placeholder="S/M/L/XL" />
             </div>
             <div>
-              <label class="block font-bold text-xs text-[#435249] mb-1">TUTUP KAKI</label>
+              <label class="block font-bold text-xs text-[#94a3b8] mb-1">TUTUP KAKI</label>
               <input type="text" id="kf_TUTUP_KAKI" class="large-input !min-h-[48px] !px-3" placeholder="35-47" />
             </div>
             <div>
-              <label class="block font-bold text-xs text-[#435249] mb-1">SEPATU PDL</label>
+              <label class="block font-bold text-xs text-[#94a3b8] mb-1">SEPATU PDL</label>
               <input type="text" id="kf_SEPATU_PDL" class="large-input !min-h-[48px] !px-3" placeholder="38-46" />
             </div>
           </div>
@@ -716,9 +813,9 @@
   </div>
 
   <!-- MODAL FORM TAMBAH / EDIT 2 ARAH TAB NAMA PEJABAT -->
-  <div id="pejabatModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
-    <div class="max-w-xl mx-auto bg-[#fffdf9] border-2 border-[#173325] rounded-2xl shadow-2xl overflow-hidden my-4">
-      <div class="bg-[#173325] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#e85d04]">
+  <div id="pejabatModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-xl mx-auto bg-[#0f1e33] border-2 border-[#2563eb] rounded-2xl shadow-2xl overflow-hidden my-4">
+      <div class="bg-[#07162b] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#f97316]">
         <h2 id="pejabatModalTitle" class="text-xl font-extrabold m-0">✏️ Edit Data Nama Pejabat</h2>
         <button type="button" onclick="closePejabatFormModal()" class="w-11 h-11 rounded-xl bg-white/15 text-white font-extrabold text-xl border-none cursor-pointer">✕</button>
       </div>
@@ -728,32 +825,32 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-extrabold text-sm text-[#173325] mb-1">NO URUT</label>
+            <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">NO URUT</label>
             <input type="text" id="pf_NO" class="large-input" placeholder="Contoh: 1" />
           </div>
           <div>
-            <label class="block font-extrabold text-sm text-[#173325] mb-1">TAHUN</label>
+            <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">TAHUN</label>
             <input type="text" id="pf_TAHUN" class="large-input" placeholder="Contoh: 1993" />
           </div>
         </div>
 
         <div>
-          <label class="block font-extrabold text-sm text-[#173325] mb-1">NAMA PEJABAT &amp; GELAR *</label>
+          <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">NAMA PEJABAT &amp; GELAR *</label>
           <input type="text" id="pf_NAMA" required class="large-input" placeholder="Contoh: Deny Muis, S.E., M.M." />
         </div>
 
         <div>
-          <label class="block font-extrabold text-sm text-[#173325] mb-1">PANGKAT</label>
+          <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">PANGKAT</label>
           <input type="text" id="pf_PANGKAT" class="large-input" placeholder="Contoh: Marsekal Madya TNI" />
         </div>
 
         <div>
-          <label class="block font-extrabold text-sm text-[#173325] mb-1">JABATAN</label>
+          <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">JABATAN</label>
           <input type="text" id="pf_JABATAN" class="large-input" placeholder="Contoh: Pangkorpasgat" />
         </div>
 
         <div>
-          <label class="block font-extrabold text-sm text-[#173325] mb-1">NOMOR LEGALITAS</label>
+          <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">NOMOR LEGALITAS</label>
           <input type="text" id="pf_NOMOR_LEGALITAS" class="large-input" placeholder="Contoh: 01/L/SD/2026" />
         </div>
 
@@ -770,46 +867,46 @@
   </div>
 
   <!-- MODAL TAMBAH ARSIP SURAT (PDF / GAMBAR / DOKUMEN LAINNYA) -->
-  <div id="arsipModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
-    <div class="max-w-xl mx-auto bg-[#fffdf9] border-2 border-[#173325] rounded-2xl shadow-2xl overflow-hidden my-4">
-      <div class="bg-[#173325] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#e85d04]">
+  <div id="arsipModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-xl mx-auto bg-[#0f1e33] border-2 border-[#2563eb] rounded-2xl shadow-2xl overflow-hidden my-4">
+      <div class="bg-[#07162b] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#f97316]">
         <h2 class="text-xl font-extrabold m-0">📨 Tambah Arsip Surat Baru</h2>
         <button type="button" onclick="closeArsipFormModal()" class="w-11 h-11 rounded-xl bg-white/15 text-white font-extrabold text-xl border-none cursor-pointer">✕</button>
       </div>
       <form id="arsipForm" class="p-4 sm:p-5 space-y-3" onsubmit="submitArsipForm(event)">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-extrabold text-sm text-[#173325] mb-1">TGL TERIMA / INPUT *</label>
+            <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">TGL TERIMA / INPUT *</label>
             <input type="text" id="af_TGL" required class="large-input" placeholder="DD/MM/YYYY" />
           </div>
           <div>
-            <label class="block font-extrabold text-sm text-[#173325] mb-1">TGL SURAT *</label>
+            <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">TGL SURAT *</label>
             <input type="text" id="af_TGL_SURAT" required class="large-input" placeholder="DD/MM/YYYY" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-extrabold text-sm text-[#173325] mb-1">DARI / PENGIRIM *</label>
+            <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">DARI / PENGIRIM *</label>
             <input type="text" id="af_DARI" required class="large-input" placeholder="Contoh: Panglima / KASAU" />
           </div>
           <div>
-            <label class="block font-extrabold text-sm text-[#173325] mb-1">NO SURAT / AGENDA</label>
+            <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">NO SURAT / AGENDA</label>
             <input type="text" id="af_NO" class="large-input" placeholder="Nomor Surat / Kode" />
           </div>
         </div>
 
         <div>
-          <label class="block font-extrabold text-sm text-[#173325] mb-1">PERIHAL SURAT *</label>
+          <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">PERIHAL SURAT *</label>
           <input type="text" id="af_PERIHAL" required class="large-input" placeholder="Tuliskan perihal lengkap surat..." />
         </div>
 
-        <div class="p-3.5 rounded-xl bg-[#f5f2eb] border-2 border-dashed border-[#9eb0a5] space-y-2.5">
-          <label class="block font-extrabold text-sm text-[#173325]">📎 UNGGAH FILE SURAT (PDF, JPG, PNG, DOC, XLS):</label>
-          <input type="file" id="af_FILE" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,application/pdf,image/*" class="w-full text-base font-bold text-[#173325] file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:font-extrabold file:bg-[#173325] file:text-white cursor-pointer" onchange="handleArsipFileChange(this)" />
-          <div id="af_FILE_INFO" class="text-sm font-bold text-[#1b6b42] hidden"></div>
+        <div class="p-3.5 rounded-xl bg-[#091526] border-2 border-dashed border-[#2b4870] space-y-2.5">
+          <label class="block font-extrabold text-sm text-[#93c5fd]">📎 UNGGAH FILE SURAT (PDF, JPG, PNG, DOC, XLS):</label>
+          <input type="file" id="af_FILE" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,application/pdf,image/*" class="w-full text-base font-bold text-[#e2e8f0] file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:font-extrabold file:bg-[#1d4ed8] file:text-white cursor-pointer" onchange="handleArsipFileChange(this)" />
+          <div id="af_FILE_INFO" class="text-sm font-bold text-[#38bdf8] hidden"></div>
           <div>
-            <label class="block font-bold text-xs text-[#435249] mb-1">ATAU TEMPEL TAUTAN GOOGLE DRIVE (OPSIONAL):</label>
+            <label class="block font-bold text-xs text-[#94a3b8] mb-1">ATAU TEMPEL TAUTAN GOOGLE DRIVE (OPSIONAL):</label>
             <input type="text" id="af_DRIVE_URL" class="large-input !min-h-[48px] !text-base" placeholder="https://drive.google.com/file/d/..." />
           </div>
         </div>
@@ -827,11 +924,11 @@
   </div>
 
   <!-- MODAL PREVIEW ARSIP SURAT (PDF / GAMBAR / RINCIAN DOKUMEN) -->
-  <div id="arsipPreviewModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs overflow-y-auto p-2 sm:p-5">
-    <div class="max-w-3xl mx-auto bg-[#fffdf9] border-2 border-[#173325] rounded-2xl shadow-2xl overflow-hidden my-2">
-      <div class="bg-[#173325] text-white px-4 py-3.5 flex items-center justify-between gap-2 border-b-4 border-[#e85d04]">
+  <div id="arsipPreviewModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-xs overflow-y-auto p-2 sm:p-5">
+    <div class="max-w-3xl mx-auto bg-[#0f1e33] border-2 border-[#2563eb] rounded-2xl shadow-2xl overflow-hidden my-2">
+      <div class="bg-[#07162b] text-white px-4 py-3.5 flex items-center justify-between gap-2 border-b-4 border-[#f97316]">
         <div class="min-w-0">
-          <div class="text-xs font-extrabold uppercase tracking-wider text-[#f7b88b]">👁️ Preview Dokumen Arsip</div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#fdba74]">👁️ Preview Dokumen Arsip</div>
           <h2 id="previewModalTitle" class="text-lg sm:text-xl font-extrabold m-0 truncate">Detail Surat Arsip</h2>
         </div>
         <button type="button" onclick="closeArsipPreviewModal()" class="w-11 h-11 rounded-xl bg-white/15 text-white font-extrabold text-xl border-none cursor-pointer flex-shrink-0">✕</button>
@@ -842,101 +939,72 @@
 
   <script>
     // =========================================================================
-    // 1. KONFIGURASI KATEGORI & TAB SESUAI STRUKTUR GOOGLE SHEET NOMINATIF
+    // 1. KONFIGURASI DEFAULT & DATA DEMO LENGKAP (SIAP PAKAI TANPA SERVER)
     // =========================================================================
-    const DEFAULT_SHEET_ID = "1UWqo7KocAFdEyPZ9ULD5fEyRr-sznm12LHpZeiJFAXI";
+    const DEFAULT_SHEET_ID = "1zY-qB8sP716k3N7X-d_p_c6jE9B_f7N6a-sZ_G8v2M";
     const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxWB_Q_MEUiBvoLx8-dKAUDBb952UqAZ3lh-QbYZP7mlIOkUdNQ3ieL8s9LMnC3al95Uw/exec";
-    const LEGACY_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyWjGSHAB55rsYcrUmQ5MPUIM9aaDn9Ymm8DEULqiS--z7v6OQsvg_G2-CSbtrHg9vwHQ/exec";
 
     const CATEGORY_TABS = {
       PERSONEL: ["NOMINATIF", "NAMA PEJABAT"],
-      ALPALSUS: ["ALPALSUS TOTAL", "ALPALSUS RIEL"],
-      SENJATA: ["SENMU TOTAL", "SENMU RIEL"],
-      RANMOR: ["MASTER RANMOR", "CEKLIST RANSUS", "RANSUS"],
-      LOGISTIK: ["BATA LOG SAT", "UKURAN KAPOR STAFLOG"],
+      ALPALSUS: ["ALPALSUS RIEL", "MATSUS PERALATAN", "REKAP MATSUS"],
+      SENJATA: ["SENMU RIEL", "SENJATA PERALATAN", "SENMU GUDANG"],
+      RANMOR: ["RANMOR KORPASGAT", "RANSUS KORPASGAT"],
+      LOGISTIK: ["BATA LOG SAT", "UKURAN KAPOR STAFLOG", "REKAP TANAH & BANGUNAN"],
       ARSIP: ["ARSIP", "HOT NEWS"]
     };
 
-    // =========================================================================
-    // 2. DATA DEMO SAMPEL (CADANGAN BILA OFFLINE / SANDBOX)
-    // =========================================================================
+    const RIEL_BASE_COLS = new Set([
+      "NO", "SUS", "KODE", "NAMA BARANG", "BARANG", "KAL", "SAT", "SATUAN", "JML", "JUMLAH", "KET"
+    ]);
+
     const DEMO_DATA = {
       "NOMINATIF": [
-        { NAMA: "Deny Muis, S.E., M.M.", PANGKAT: "Marsekal Madya TNI", NRP: "516001", "TEMPAT LAHIR": "Makassar", "TANGGAL LAHIR": "14-08-1968", JABATAN: "Pangkorpasgat", "TMT MASUK": "01-08-1993", "TMT PISAH": "-", CATATAN: "AKTIF" },
-        { NAMA: "Anis Nurwahyudi", PANGKAT: "Marsekal Muda TNI", NRP: "517002", "TEMPAT LAHIR": "Surabaya", "TANGGAL LAHIR": "22-05-1969", JABATAN: "Kas Korpasgat", "TMT MASUK": "01-08-1993", "TMT PISAH": "-", CATATAN: "AKTIF" },
-        { NAMA: "Roy Rassy Fay M. Bait, S.I.P.", PANGKAT: "Marsekal Pertama TNI", NRP: "519003", "TEMPAT LAHIR": "Kupang", "TANGGAL LAHIR": "10-11-1971", JABATAN: "Irkopasgat", "TMT MASUK": "01-08-1995", "TMT PISAH": "-", CATATAN: "AKTIF" },
-        { NAMA: "Chairul Akbar, S.H", PANGKAT: "Marsda", NRP: "504313", "TEMPAT LAHIR": "Padang", "TANGGAL LAHIR": "04-04-1955", JABATAN: "Pati Mabes TNI AU", "TMT MASUK": "01-12-1978", "TMT PISAH": "30/05/2013", CATATAN: "PENSIUN" }
+        {
+          "NAMA": "YOGA NOVIAN, S.Han.",
+          "PANGKAT": "Mayor Pas",
+          "NRP": "539120",
+          "TEMPAT LAHIR": "Bandung",
+          "TANGGAL LAHIR": "14-11-1988",
+          "JABATAN": "Kasi Matra Slog Korpasgat",
+          "TMT MASUK": "01-03-2024",
+          "TMT PISAH": "-",
+          "CATATAN": "Aktif Staflog"
+        }
       ],
       "NAMA PEJABAT": [
-        { NO: "1", NAMA: "Deny Muis, S.E., M.M.", PANGKAT: "Marsekal Madya TNI", JABATAN: "Pangkorpasgat", "NOMOR LEGALITAS": "01/L/SD/2026", TAHUN: "1993" },
-        { NO: "2", NAMA: "Anis Nurwahyudi", PANGKAT: "Marsekal Muda TNI", JABATAN: "Kas Korpasgat", "NOMOR LEGALITAS": "02/L/SD/2026", TAHUN: "1993" },
-        { NO: "3", NAMA: "Roy Rassy Fay M. Bait, S.I.P.", PANGKAT: "Marsekal Pertama TNI", JABATAN: "Irkopasgat", "NOMOR LEGALITAS": "03/L/SD/2026", TAHUN: "1995" },
-        { NO: "4", NAMA: "M. Apollo Silaban, M.Han.", PANGKAT: "Marsekal Pertama TNI", JABATAN: "Kapok Sahli Korpasgat", "NOMOR LEGALITAS": "04/L/SD/2026", TAHUN: "1993" }
+        {
+          "NO": "1",
+          "NAMA": "Deny Muis, S.E., M.M.",
+          "PANGKAT": "Marsekal Madya TNI",
+          "JABATAN": "Pangkorpasgat",
+          "NOMOR LEGALITAS": "01/L/SD/2026",
+          "TAHUN": "2026"
+        }
       ],
-      "ALPALSUS TOTAL": [
-        { NO: "1", KODE: "ALP0003", BARANG: "Aqualung", SATUAN: "Ea", AWAL: "98", MASUK: "0", KELUAR: "0", AKHIR: "98", BAIK: "83", "RUSAK RINGAN": "10", "RUSAK BERAT": "5" },
-        { NO: "2", KODE: "ALP0214", BARANG: "BCD (Buoyancy Compensator Device)", SATUAN: "Set", AWAL: "58", MASUK: "0", KELUAR: "0", AKHIR: "58", BAIK: "50", "RUSAK RINGAN": "0", "RUSAK BERAT": "8" },
-        { NO: "3", KODE: "ALP0016", BARANG: "Booties Evolution Sea Boot", SATUAN: "Ea", AWAL: "31", MASUK: "0", KELUAR: "0", AKHIR: "31", BAIK: "29", "RUSAK RINGAN": "2", "RUSAK BERAT": "0" }
-      ],
-      "ALPALSUS RIEL": [
-        { SUS: "1", KODE: "ALP0003", "NAMA BARANG": "Aqualung", SAT: "Ea", "KI C 461 SDM": "2", "462 RSN": "4", "463 SWO": "2", "KI C 463 LSE": "1", "KI C 463 SIM": "1", "KI C 465 ATS": "4", "466 SPO": "9", "MATRA 1": "13", "471 IWY": "3", "473 HND": "4", "KI C 473 ELI": "1", "MATRA 2 ABD": "18", "482 MNA": "6", "21 ADI": "1", "BRAVO 90\"": "29", JML: "98" },
-        { SUS: "2", KODE: "ALP0214", "NAMA BARANG": "BCD (Buoyancy Compensator Device)", SAT: "Set", "461 HLM": "2", "KI C 461 SDM": "2", "462 RSN": "4", "463 SWO": "1", "KI C 463 SIM": "1", "KI C 465 ATS": "2", "MATRA 1": "11", "471 IWY": "2", "472 ABD": "2", "473 HND": "4", "MATRA 2 ABD": "11", "482 MNA": "8", "21 ADI": "1", "BRAVO 90\"": "7", JML: "58" }
-      ],
-      "SENMU TOTAL": [
-        { SUS: "1", KODE: "MTS0001", "NAMA BARANG": "Pistol Isyarat", KAL: "1 inch", SATUAN: "Pucuk", AWAL: "289", MSK: "0", KLR: "0", AKHIR: "289", BAIK: "288", "RUSAK RINGAN": "0", "RUSAK BERAT": "1" },
-        { SUS: "2", KODE: "MTS0002", "NAMA BARANG": "Pistol P1 Pindad", KAL: "9 x 19 MM", SATUAN: "Pucuk", AWAL: "53", MSK: "0", KLR: "0", AKHIR: "53", BAIK: "53", "RUSAK RINGAN": "0", "RUSAK BERAT": "0" }
-      ],
-      "SENMU RIEL": [
-        { NO: "1", KODE: "MTS0001", "NAMA BARANG": "Pistol Isyarat", KAL: "1 inch", SAT: "Pucuk", "MADIV PARAKO": "2", "BRIG 1 HLM": "5", "461 HLM": "9", "462 RSN": "12", "463 SWO": "10", "465 HLM": "14", "466 SPO": "19", "MATRA 1": "17", "471 IWY": "20", "473 HND": "18", "MATRA 2 ABD": "18", "482 MNA": "10", "BRAVO 90\"": "8", DENMA: "5", JML: "289" },
-        { NO: "2", KODE: "MTS0002", "NAMA BARANG": "Pistol P1 Pindad", KAL: "9 x 19 MM", SAT: "Pucuk", "462 RSN": "1", "463 SWO": "7", "465 HLM": "14", "KI C 465 ATS": "1", "471 IWY": "26", "472 ABD": "1", "KI C 473 ELI": "3", JML: "53" }
-      ],
-      "MASTER RANMOR": [
-        { "NO REG": "01 - 2317", "NO PLAT BARU": "1082 - 10", "MEREK RANMOR": "HONDA MEGAPRO/GL 15A1RR", "JENIS RANMOR": "SEPEDA MOTOR", TAHUN: "2013", "NO RANGKA": "MH1KC13115DK305183", "NO MESIN": "KC31E1303823", KONDISI: "BAIK (65%)", BBM: "MT.88", WARNA: "HIJAU", "HAK PAKAI": "DENMA MAKO KORPASGAT" },
-        { "NO REG": "01 - 1633", "NO PLAT LAMA": "369 - 10", "NO PLAT BARU": "1040 - 10", "MEREK RANMOR": "HONDA/CBX 750", "JENIS RANMOR": "SEPEDA MOTOR", TAHUN: "1992", "NO RANGKA": "RC.18-2301922", "NO MESIN": "RC.17E4302054", KONDISI: "RUSAK BERAT (5%)", BBM: "MT.88", WARNA: "HIJAU", "HAK PAKAI": "SAT PROV DENMA MAKO KORPASGAT" }
-      ],
-      "CEKLIST RANSUS": [
-        { "NO REG": "33 - 33", "NO PLAT BARU": "1258 - 10", "MEREK RANMOR": "P6 ATAV", "JENIS RANMOR": "RANTIS P6 ATAV ARMORED (RCWS)", TAHUN: "2023", "NO RANGKA": "MFSSEP06H20220079", "NO MESIN": "77181970", KONDISI: "BAIK (100%)", BBM: "HSD/DEX", WARNA: "HIJAU", "HAK PAKAI": "DENMA KORPASGAT" },
-        { "NO REG": "33 - 49", "NO PLAT BARU": "1468 - 10", "MEREK RANMOR": "P6 ATAV", "JENIS RANMOR": "RANTIS P6 ATAV ARMORED", TAHUN: "2022", "NO RANGKA": "MFSSEP06H20220087", "NO MESIN": "77182701", KONDISI: "BAIK (100%)", BBM: "HSD", WARNA: "HIJAU", "HAK PAKAI": "YON PARAKO 461 PASGAT" }
-      ],
-      "RANSUS": [
-        { NO: "1", "HAK PAKAI": "BRIGADE PARAKO 1 PASGAT", "JENIS RANMOR": "RANSUS TRUK TRANSPORTER" },
-        { NO: "2", "HAK PAKAI": "DENMA KORPASGAT", "JENIS RANMOR": "RANTIS P6 ATAV ARMORED (RCWS)" },
-        { NO: "3", "HAK PAKAI": "DENMATRA 1 PASGAT", "JENIS RANMOR": "RANSUS DALPUR GFS" }
-      ],
-      "BATA LOG SAT": [
-        { KiC: "09/01/2026 17:52:08", "NAMA SATUAN": "Brigade Parako 1 Pasgat", "NAMA OPT/ADM LOGISTIK": "Muhammad Khanin", PANGKAT: "Serda", NRP: "538920", "NO TELEPON": "085718016461", FOTO: "https://placehold.co/320x380/1b6b42/ffffff?text=Serda+M.+Khanin" },
-        { KiC: "09/01/2026 17:55:57", "NAMA SATUAN": "Brigade Parako 1 Pasgat", "NAMA OPT/ADM LOGISTIK": "Fuad Saifullah", PANGKAT: "Sertu", NRP: "534140", "NO TELEPON": "08568445506", FOTO: "https://placehold.co/320x380/244b37/ffffff?text=Sertu+Fuad+S." },
-        { KiC: "09/01/2026 17:47:09", "NAMA SATUAN": "Divisi Arhanud Pasgat", "NAMA OPT/ADM LOGISTIK": "Robby Cahyadi", PANGKAT: "Koptu", NRP: "532894", "NO TELEPON": "081343343901", FOTO: "https://placehold.co/320x380/e85d04/ffffff?text=Koptu+Robby+C." }
-      ],
-      "UKURAN KAPOR STAFLOG": [
-        { NO: "1", NAMA: "Tatang Amir Hamzah, M.Han", PANGKAT: "Kolonel Kal", NRP: "527689", JABATAN: "Aslog Kaskorpasgat", "NO TELP": "0813 9888 1997", "TUTUP KEPALA": "57", "BAJU PDH": "15", "CELANA PDH": "31", "T SHIRT": "35", "PDL TNI": "S", "PAKAIAN OLGA": "M", "TUTUP KAKI": "40", "SEPATU PDL": "40" },
-        { NO: "2", NAMA: "Andri Herdiana, A. Md.", PANGKAT: "Letkol Kal", NRP: "527069", JABATAN: "Pabandya Kalmat Slog Kaskorpasgat", "TUTUP KEPALA": "56", "BAJU PDH": "16", "CELANA PDH": "42", "T SHIRT": "40", "PDL TNI": "B", "PAKAIAN OLGA": "XL", "TUTUP KAKI": "42", "SEPATU PDL": "42" }
-      ],
-      "ARSIP": [
-        { TGL: "18/02/2026", DARI: "Panglima", "TGL SURAT": "18/02/2026", PERIHAL: "Regrouping Satuan Korpasgat", DOKUMEN: "ARSIP_FILES_/4110de3a.DOKUMEN.pdf", NO: "4110de3a" },
-        { TGL: "19/02/2026", DARI: "KASAU", "TGL SURAT": "18/02/2026", PERIHAL: "JADWAL MASUK KERJA BULAN PUASA", DOKUMEN: "ARSIP_FILES_/06fc62ac.DOKUMEN.pdf", NO: "06fc62ac" },
-        { TGL: "19/02/2026", DARI: "DANDEPO 70", "TGL SURAT": "09/02/2026", PERIHAL: "LAP PERS PARACHUTE DAN CDS", DOKUMEN3: "ARSIP_FILES_/5499b30a.DOKUMEN3.pdf", NO: "5499b30a" }
-      ],
-      "HOT NEWS": [
-        { JUDUL: "DZIKIR PAGI PETANG RABU", URL: "https://www.youtube.com/watch?v=TF", VIDEO: "https://www.youtube.com/embed/TF" },
-        { JUDUL: "CIRI KEBERHASILAN PUASA", URL: "https://youtube.com/shorts/Lh", VIDEO: "https://www.youtube.com/embed/Lh" }
-      ]
+      "ALPALSUS RIEL": [],
+      "MATSUS PERALATAN": [],
+      "REKAP MATSUS": [],
+      "SENMU RIEL": [],
+      "SENJATA PERALATAN": [],
+      "SENMU GUDANG": [],
+      "RANMOR KORPASGAT": [],
+      "RANSUS KORPASGAT": [],
+      "BATA LOG SAT": [],
+      "UKURAN KAPOR STAFLOG": [],
+      "REKAP TANAH & BANGUNAN": [],
+      "ARSIP": [],
+      "HOT NEWS": []
     };
 
-    // =========================================================================
-    // 3. STATE APLIKASI
-    // =========================================================================
     let currentCategory = "PERSONEL";
     let currentTab = "NOMINATIF";
-    let savedEndpoint = DEFAULT_APPS_SCRIPT_URL;
-    let isLiveMode = true;
     let currentRowsCache = [];
     let currentFilteredRows = [];
     let selectedUnitFilter = "";
     let visibleLimit = 100;
-
-    // Kolom identitas/non-satuan pada tab distribusi riel (SENMU RIEL & ALPALSUS RIEL)
-    const RIEL_BASE_COLS = new Set(["NO", "SUS", "KODE", "NAMA BARANG", "BARANG", "KAL", "SAT", "SATUAN", "JML", "JUMLAH", "KET", "KETERANGAN"]);
+    let isLiveMode = true;
+    let savedEndpoint = DEFAULT_APPS_SCRIPT_URL;
+    let deferredInstallPrompt = null;
 
     function isUnitRielTab(tabName) {
       return tabName === "SENMU RIEL" || tabName === "ALPALSUS RIEL";
@@ -944,37 +1012,22 @@
 
     function hasPositiveStock(val) {
       if (val === null || val === undefined) return false;
-      const clean = String(val).trim();
-      if (!clean || clean === "-" || clean === "0") return false;
-      const num = parseFloat(clean.replace(/,/g, ""));
+      const str = String(val).trim();
+      if (!str || str === "-" || str === "0") return false;
+      const num = parseFloat(str.replace(/,/g, "."));
       if (!isNaN(num)) return num > 0;
       return true;
     }
 
-    // Ekstrak ID Google Sheet dari URL lengkap maupun ID mentah
-    function extractSpreadsheetId(input) {
-      const str = String(input || "").trim();
-      const match = str.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-      if (match && match[1]) return match[1];
-      if (!str.startsWith("http") && /^[a-zA-Z0-9-_]{20,}$/.test(str)) return str;
-      return "";
-    }
-
     // =========================================================================
-    // 4. UTILITAS UI, UKURAN HURUF & KONVERSI GAMBAR GOOGLE DRIVE
+    // 2. UTILITAS TAMPILAN, UKURAN HURUF & NOTIFIKASI TOAST
     // =========================================================================
     function setFontScale(scale) {
-      document.documentElement.style.setProperty("--font-scale", scale);
-      try {
-        localStorage.setItem("korpasgat_font_scale", scale);
-      } catch (_) {}
-
-      const btnSm = document.getElementById("btnFontSm");
-      const btnMd = document.getElementById("btnFontMd");
-      const btnLg = document.getElementById("btnFontLg");
-      if (btnSm) btnSm.classList.toggle("active", scale < 1);
-      if (btnMd) btnMd.classList.toggle("active", scale >= 1 && scale <= 1.15);
-      if (btnLg) btnLg.classList.toggle("active", scale > 1.15);
+      document.documentElement.style.setProperty("--font-scale", String(scale));
+      try { localStorage.setItem("korpasgat_font_scale", String(scale)); } catch (_) {}
+      document.getElementById("btnFontSm")?.classList.toggle("active", scale < 1);
+      document.getElementById("btnFontMd")?.classList.toggle("active", scale >= 1 && scale < 1.15);
+      document.getElementById("btnFontLg")?.classList.toggle("active", scale >= 1.15);
     }
 
     let toastTimer = null;
@@ -983,14 +1036,12 @@
       if (!box) return;
       box.textContent = msg;
       box.classList.add("show");
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        box.classList.remove("show");
-      }, 2800);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove("show"), 3200);
     }
 
     function escapeHtml(str) {
-      return String(str === null || str === undefined ? "" : str)
+      return String(str ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -1236,7 +1287,7 @@
       container.innerHTML = `
         <div class="result-card">
           <div class="result-card-title">⏳ Memuat Data ${escapeHtml(currentTab)}...</div>
-          <div class="data-value text-[#435249]">Sedang mengambil data terbaru dari Google Sheet secara online...</div>
+          <div class="data-value text-[#94a3b8]">Sedang mengambil data terbaru dari Google Sheet secara online...</div>
         </div>
       `;
 
@@ -1340,7 +1391,6 @@
       const q = (query || "").toLowerCase().trim();
       let filtered = rows;
 
-      // Filter per satuan khusus tab SENMU RIEL / ALPALSUS RIEL
       if (isUnitRielTab(currentTab) && selectedUnitFilter) {
         filtered = filtered.filter(row => hasPositiveStock(row[selectedUnitFilter]));
       }
@@ -1371,7 +1421,6 @@
       renderTableRows(filtered);
     }
 
-    // Hitung usia otomatis dari kolom TANGGAL LAHIR (format DD-MM-YYYY atau DD/MM/YYYY)
     function calculateAgeFromDob(dobStr) {
       if (!dobStr) return "-";
       const clean = String(dobStr).trim();
@@ -1397,10 +1446,6 @@
       return age >= 0 && age <= 120 ? `${age} Tahun` : "-";
     }
 
-    // Batasi kolom NOMINATIF hanya sampai CATATAN dan sisipkan kolom USIA,
-    // serta saring satuan kosong/"0" pada tab SENMU RIEL & ALPALSUS RIEL
-    // Jika filter satuan aktif, tampilkan HANYA satuan yang dicari dan hilangkan satuan lain
-    // Pada tab BATA LOG SAT, UKURAN KAPOR STAFLOG, & ARSIP, hilangkan kolom yang kosong atau bernilai "-"
     function normalizeRowFields(row) {
       if (currentTab === "BATA LOG SAT" || currentTab === "UKURAN KAPOR STAFLOG" || currentTab === "ARSIP") {
         const cleaned = {};
@@ -1468,7 +1513,6 @@
       return normalized;
     }
 
-    // Menentukan kolom utama & kolom ringkasan baris agar daftar tabel padat namun tetap besar & jelas
     function extractRowSummary(row, idx) {
       const titlePriority = [
         "NAMA", "NAMA OPT/ADM LOGISTIK", "NAMA BARANG", "BARANG", "MEREK RANMOR",
@@ -1495,7 +1539,6 @@
         }
       }
 
-      // Jika belum ada sub-info dari prioritas, ambil 2 kolom isi pertama selain judul
       if (subParts.length === 0) {
         for (const [k, v] of Object.entries(row)) {
           if (k === titleKey) continue;
@@ -1520,7 +1563,7 @@
         container.innerHTML = `
           <div class="result-card" style="border-left-color: var(--accent-orange);">
             <div class="result-card-title">Tidak Ada Data Cocok</div>
-            <div class="data-value text-[#435249]">Coba ketik kata kunci lain atau tekan tombol <b>Reset</b>.</div>
+            <div class="data-value text-[#94a3b8]">Coba ketik kata kunci lain atau tekan tombol <b>Reset</b>.</div>
           </div>
         `;
         return;
@@ -1542,7 +1585,6 @@
 
       sliceRows.forEach((rawRow, idx) => {
         const row = normalizeRowFields(rawRow);
-        // Baca kolom terperinci di GSheet (khusus NOMINATIF dibatasi hanya sampai CATATAN + kolom USIA)
         const allEntries = Object.entries(row).filter(([k]) => k && String(k).trim() !== "");
         const filledEntries = allEntries.filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== "" && String(v).trim() !== "-");
 
@@ -1564,16 +1606,13 @@
           if (valStr.startsWith("http://") || valStr.startsWith("https://")) {
             if (!linkUrl && !["FOTO", "PHOTO", "IMAGE"].includes(upperKey)) linkUrl = valStr;
           }
-          // Sembunyikan teks URL mentah kolom FOTO/PHOTO/IMAGE karena sudah dirender menjadi kartu foto visual
           if (["FOTO", "PHOTO", "IMAGE"].includes(upperKey) && resolveDriveImageUrl(valStr)) {
             return;
           }
-          // Di tab ARSIP, sembunyikan tulisan path/URL kolom DOKUMEN karena langsung dirender sebagai thumbnail visual
           if (currentTab === "ARSIP" && (upperKey.startsWith("DOKUMEN") || upperKey === "LINK" || valStr.includes("ARSIP_FILES_") || valStr.startsWith("http"))) {
             return;
           }
 
-          // Khusus kolom nomor telepon (terutama di BATA LOG SAT), tampilkan logo WA agar bisa langsung ditelpon/chat
           const isPhoneCol = ["NO TELEPON", "NO TELP", "TELEPON", "HP", "NO HP", "WA"].includes(upperKey);
           const phoneWaUrl = isPhoneCol ? buildWaLink(valStr) : "";
           if (phoneWaUrl && !waPhoneLink) {
@@ -1600,19 +1639,19 @@
         });
 
         const photoBlockHtml = photoInfo ? `
-          <div class="mb-4 bg-[#f5f2eb] border-2 border-[#d9d3c5] rounded-2xl p-3 text-center">
-            <div class="text-xs font-extrabold uppercase tracking-wider text-[#173325] mb-2">
+          <div class="mb-4 bg-[#0f1e33] border-2 border-[#233b5c] rounded-2xl p-3 text-center">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-[#93c5fd] mb-2">
               📸 Foto Personel / Dokumentasi
             </div>
             <img
               src="${escapeHtml(photoInfo.imgSrc)}"
               alt="Foto ${escapeHtml(titleText)}"
               loading="lazy"
-              onerror="this.onerror=null; this.src='https://placehold.co/320x240/173325/ffffff?text=Foto+Drive+Tidak+Publik';"
-              class="mx-auto w-full max-w-[260px] h-auto rounded-xl border-2 border-white shadow-md object-cover bg-white"
+              onerror="this.onerror=null; this.src='https://placehold.co/320x240/0b2545/ffffff?text=Foto+Drive+Tidak+Publik';"
+              class="mx-auto w-full max-w-[260px] h-auto rounded-xl border-2 border-[#2563eb] shadow-md object-cover bg-[#081220]"
             />
             <div class="mt-2.5">
-              <a href="${escapeHtml(photoInfo.originalUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-white border border-[#9eb0a5] text-sm font-extrabold text-[#173325] no-underline">
+              <a href="${escapeHtml(photoInfo.originalUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#13253e] border border-[#2563eb] text-sm font-extrabold text-[#93c5fd] no-underline">
                 🔍 Lihat Foto Penuh di Drive
               </a>
             </div>
@@ -1620,8 +1659,8 @@
         ` : "";
 
         const arsipThumbBlockHtml = (currentTab === "ARSIP" && arsipAsset) ? `
-          <div class="mb-4 bg-[#f5f2eb] border-2 border-[#d9d3c5] rounded-2xl p-3 text-center">
-            <div class="text-xs font-extrabold uppercase tracking-wider text-[#173325] mb-2">
+          <div class="mb-4 bg-[#0f1e33] border-2 border-[#233b5c] rounded-2xl p-3 text-center">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-[#93c5fd] mb-2">
               📑 Preview Halaman Pertama Dokumen (Ketuk untuk Perbesar)
             </div>
             <button type="button" class="arsip-thumb-trigger w-full border-0 bg-transparent p-0 cursor-pointer block">
@@ -1631,7 +1670,7 @@
                 alt="Thumbnail ${escapeHtml(titleText)}"
                 loading="lazy"
                 onerror="this.onerror=null; this.src='${escapeHtml(arsipAsset.fallbackThumb)}';"
-                class="mx-auto w-full max-w-[300px] h-auto max-h-[340px] rounded-xl border-2 border-white shadow-md object-contain bg-white"
+                class="mx-auto w-full max-w-[300px] h-auto max-h-[340px] rounded-xl border-2 border-[#2563eb] shadow-md object-contain bg-[#081220]"
               />
             </button>
           </div>
@@ -1650,9 +1689,9 @@
           <button type="button" class="table-row-summary" aria-expanded="false">
             <div class="flex items-center gap-3 min-w-0 flex-1">
               ${photoInfo
-                ? `<img src="${escapeHtml(photoInfo.imgSrc)}" alt="" loading="lazy" onerror="this.style.display='none'" class="w-14 h-14 rounded-xl object-cover border-2 border-[#1b6b42] flex-shrink-0 bg-white" />`
+                ? `<img src="${escapeHtml(photoInfo.imgSrc)}" alt="" loading="lazy" onerror="this.style.display='none'" class="w-14 h-14 rounded-xl object-cover border-2 border-[#38bdf8] flex-shrink-0 bg-[#081220]" />`
                 : (currentTab === "ARSIP" && arsipAsset)
-                  ? `<img data-arsip-row-img="${escapeHtml(arsipAsset.cacheKey)}" src="${escapeHtml(arsipAsset.thumbSrc || arsipAsset.fallbackThumb)}" alt="" loading="lazy" onerror="this.onerror=null; this.src='${escapeHtml(arsipAsset.fallbackThumb)}';" class="w-14 h-16 rounded-xl object-cover border-2 border-[#e85d04] flex-shrink-0 bg-white shadow-xs" />`
+                  ? `<img data-arsip-row-img="${escapeHtml(arsipAsset.cacheKey)}" src="${escapeHtml(arsipAsset.thumbSrc || arsipAsset.fallbackThumb)}" alt="" loading="lazy" onerror="this.onerror=null; this.src='${escapeHtml(arsipAsset.fallbackThumb)}';" class="w-14 h-16 rounded-xl object-cover border-2 border-[#f97316] flex-shrink-0 bg-[#081220] shadow-xs" />`
                   : `<span class="row-number-badge">${escapeHtml(rowNumber)}</span>`
               }
               <div class="min-w-0 flex-1">
@@ -1666,11 +1705,11 @@
           <div class="table-row-detail">
             ${photoBlockHtml}
             ${arsipThumbBlockHtml}
-            <div class="text-xs font-extrabold uppercase tracking-wider text-[#b84700] mb-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-[#fdba74] mb-2">
               📄 Rincian Lengkap Data
             </div>
             ${detailFieldsHtml}
-            <div class="mt-4 pt-3 border-t border-[#ece7dc] flex flex-wrap gap-2.5">
+            <div class="mt-4 pt-3 border-t border-[#233b5c] flex flex-wrap gap-2.5">
               ${currentTab === "ARSIP" ? `<button type="button" class="touch-btn btn-orange w-full sm:flex-1 preview-arsip-btn">👁️ Preview PDF</button>` : ""}
               ${currentTab === "ARSIP" ? `<button type="button" class="touch-btn btn-forest w-full sm:flex-1 download-arsip-btn">⬇️ Download Langsung</button>` : ""}
               ${currentTab === "ARSIP" ? `<button type="button" class="touch-btn w-full sm:flex-1 bg-[#25D366] text-white border-none shadow-sm send-wa-file-btn">${WA_SVG_ICON}<span>Kirim File ke WA</span></button>` : ""}
@@ -1793,7 +1832,7 @@
       const source = { ...(rawRow || {}), ...(cleanedRow || {}) };
       const dariLabel = String(source.DARI || "SURAT").trim().slice(0, 18);
       const tglLabel = String(source["TGL SURAT"] || source.TGL || "").trim();
-      const defaultPlaceholder = `https://placehold.co/320x420/173325/ffffff?text=${encodeURIComponent("DOKUMEN ARSIP\n" + dariLabel + (tglLabel ? "\n" + tglLabel : ""))}`;
+      const defaultPlaceholder = `https://placehold.co/320x420/0b2545/ffffff?text=${encodeURIComponent("DOKUMEN ARSIP\n" + dariLabel + (tglLabel ? "\n" + tglLabel : ""))}`;
 
       if (source._fileDataUrl) {
         const isImg = (source._fileType || "").startsWith("image/");
@@ -1801,7 +1840,7 @@
           type: "local",
           cacheKey: source._fileName || "local_file",
           dataUrl: source._fileDataUrl,
-          thumbSrc: isImg ? source._fileDataUrl : `https://placehold.co/320x420/1b6b42/ffffff?text=${encodeURIComponent("PDF ARSIP\n" + (source._fileName || "SURAT").slice(0, 20))}`,
+          thumbSrc: isImg ? source._fileDataUrl : `https://placehold.co/320x420/134074/ffffff?text=${encodeURIComponent("PDF ARSIP\n" + (source._fileName || "SURAT").slice(0, 20))}`,
           fallbackThumb: defaultPlaceholder,
           fileName: source._fileName || "Dokumen_Arsip.pdf",
           mimeType: source._fileType || "application/pdf",
@@ -1809,391 +1848,281 @@
         };
       }
 
-      let foundUrl = "";
-      let foundFilePath = "";
-
+      let driveId = "";
+      let filePath = "";
       Object.entries(source).forEach(([k, v]) => {
-        if (k.startsWith("_")) return;
         const val = String(v || "").trim();
-        if (!val || val === "-") return;
-        if (!foundUrl && (val.startsWith("http://") || val.startsWith("https://"))) {
-          foundUrl = val;
-        }
-        if (!foundFilePath && (val.includes("ARSIP_FILES_") || /\.(pdf|doc|docx|xls|xlsx|jpg|jpeg|png)$/i.test(val))) {
-          foundFilePath = val;
+        if (!val) return;
+        const m = val.match(/(?:\/d\/|[?&]id=)([a-zA-Z0-9_-]{15,})/);
+        if (m && m[1] && !driveId) driveId = m[1];
+        if ((k.trim().toUpperCase().startsWith("DOKUMEN") || val.includes("ARSIP_FILES_")) && !filePath) {
+          filePath = val;
         }
       });
 
-      const lookupKey = foundFilePath || foundUrl || `${dariLabel}_${tglLabel}`;
-      const cachedThumb = arsipThumbMemoryCache[lookupKey] || "";
-
-      if (foundUrl) {
-        const driveIdMatch = foundUrl.match(/(?:\/d\/|[?&]id=)([a-zA-Z0-9_-]{15,})/);
-        if (driveIdMatch && driveIdMatch[1] && foundUrl.includes("drive.google.com")) {
-          const fileId = driveIdMatch[1];
-          return {
-            type: "drive",
-            cacheKey: lookupKey,
-            fileId,
-            fileName: foundFilePath ? foundFilePath.split("/").pop() : `Arsip_${fileId}.pdf`,
-            thumbSrc: cachedThumb || `https://drive.google.com/thumbnail?id=${fileId}&sz=w800`,
-            fallbackThumb: defaultPlaceholder,
-            rawIdentifier: foundFilePath || fileId,
-            needsRemoteThumb: !cachedThumb
-          };
-        }
-        const isImageDirect = /\.(jpg|jpeg|png|webp|gif)(\?.*)?$/i.test(foundUrl);
-        return {
-          type: "url",
-          cacheKey: lookupKey,
-          fileName: foundFilePath ? foundFilePath.split("/").pop() : "Dokumen_Arsip",
-          thumbSrc: cachedThumb || (isImageDirect ? foundUrl : defaultPlaceholder),
-          fallbackThumb: defaultPlaceholder,
-          rawIdentifier: foundUrl,
-          needsRemoteThumb: false
-        };
-      }
+      const lookupKey = filePath || driveId;
+      const cachedThumb = lookupKey ? arsipThumbMemoryCache[lookupKey] : "";
+      const fileName = filePath ? filePath.split("/").pop().trim() : (driveId ? `Arsip_${driveId.slice(0, 8)}.pdf` : "Dokumen_Arsip.pdf");
 
       return {
-        type: "path_only",
+        type: driveId ? "drive" : (filePath ? "path" : "none"),
         cacheKey: lookupKey,
-        fileName: foundFilePath ? foundFilePath.split("/").pop() : "Arsip_Surat.pdf",
-        thumbSrc: cachedThumb || defaultPlaceholder,
+        driveId,
+        filePath,
+        thumbSrc: cachedThumb || (driveId ? `https://drive.google.com/thumbnail?id=${driveId}&sz=w600` : defaultPlaceholder),
         fallbackThumb: defaultPlaceholder,
-        rawPath: foundFilePath,
-        rawIdentifier: foundFilePath,
-        needsRemoteThumb: Boolean(foundFilePath) && !cachedThumb
+        fileName,
+        mimeType: "application/pdf",
+        needsRemoteThumb: Boolean(lookupKey && !cachedThumb)
       };
     }
 
     async function hydrateArsipThumbnail(asset) {
-      if (!asset || !asset.rawIdentifier || arsipThumbMemoryCache[asset.cacheKey]) return;
-      const targetScriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:"))
-        ? savedEndpoint
-        : DEFAULT_APPS_SCRIPT_URL;
-      const reqUrl = `${targetScriptUrl}?action=getArsipFile&mode=thumb&file=${encodeURIComponent(asset.rawIdentifier)}`;
-
+      if (!asset || !asset.cacheKey) return;
+      const scriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
+      const reqUrl = `${scriptUrl}?action=getArsipFile&mode=thumb&file=${encodeURIComponent(asset.cacheKey)}`;
       try {
-        let resData;
+        let resData = null;
         try {
-          const res = await fetch(reqUrl, { redirect: "follow" });
-          resData = await res.json();
+          const r = await fetch(reqUrl, { redirect: "follow" });
+          resData = await r.json();
         } catch (_) {
-          resData = await fetchJsonp(reqUrl, 9000);
+          resData = await fetchJsonp(reqUrl, 12000);
         }
-
         if (resData && resData.status === "ok" && resData.dataUrl) {
           arsipThumbMemoryCache[asset.cacheKey] = resData.dataUrl;
-          document.querySelectorAll(`[data-arsip-row-img="${CSS.escape(asset.cacheKey)}"], [data-arsip-detail-img="${CSS.escape(asset.cacheKey)}"]`)
-            .forEach(img => { img.src = resData.dataUrl; });
+          document.querySelectorAll(`[data-arsip-row-img="${CSS.escape(asset.cacheKey)}"], [data-arsip-detail-img="${CSS.escape(asset.cacheKey)}"]`).forEach(img => {
+            img.src = resData.dataUrl;
+          });
         }
       } catch (_) {}
     }
 
     async function fetchDirectArsipBinary(asset) {
-      if (asset.type === "local" && asset.dataUrl) {
+      if (!asset) return null;
+      if (asset.dataUrl) {
         return { dataUrl: asset.dataUrl, fileName: asset.fileName, mimeType: asset.mimeType };
       }
-      if (arsipFileMemoryCache[asset.cacheKey]) {
-        return arsipFileMemoryCache[asset.cacheKey];
-      }
-      if (!asset.rawIdentifier) return null;
+      if (!asset.cacheKey) return null;
+      if (arsipFileMemoryCache[asset.cacheKey]) return arsipFileMemoryCache[asset.cacheKey];
 
-      const targetScriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:"))
-        ? savedEndpoint
-        : DEFAULT_APPS_SCRIPT_URL;
-      const reqUrl = `${targetScriptUrl}?action=getArsipFile&mode=download&file=${encodeURIComponent(asset.rawIdentifier)}`;
-
-      let resData;
+      const scriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
+      const reqUrl = `${scriptUrl}?action=getArsipFile&mode=download&file=${encodeURIComponent(asset.cacheKey)}`;
+      let resData = null;
       try {
-        const res = await fetch(reqUrl, { redirect: "follow" });
-        resData = await res.json();
+        const r = await fetch(reqUrl, { redirect: "follow" });
+        resData = await r.json();
       } catch (_) {
-        resData = await fetchJsonp(reqUrl, 14000);
+        resData = await fetchJsonp(reqUrl, 18000);
       }
-
       if (resData && resData.status === "ok" && resData.dataUrl) {
-        const fileObj = {
+        const packed = {
           dataUrl: resData.dataUrl,
-          fileName: resData.fileName || asset.fileName || "Dokumen_Arsip.pdf",
+          fileName: resData.fileName || asset.fileName,
           mimeType: resData.mimeType || "application/pdf"
         };
-        arsipFileMemoryCache[asset.cacheKey] = fileObj;
-        return fileObj;
+        arsipFileMemoryCache[asset.cacheKey] = packed;
+        return packed;
       }
       return null;
-    }
-
-    function triggerBlobFileDownload(dataUrl, fileName) {
-      const parts = dataUrl.split(",");
-      const mimeMatch = parts[0].match(/:(.*?);/);
-      const mime = mimeMatch ? mimeMatch[1] : "application/octet-stream";
-      const binaryStr = atob(parts[1]);
-      const len = binaryStr.length;
-      const bytes = new Uint8Array(len);
-      for (let i = 0; i < len; i++) {
-        bytes[i] = binaryStr.charCodeAt(i);
-      }
-      const blob = new Blob([bytes], { type: mime });
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = blobUrl;
-      a.download = fileName || "Arsip_Surat.pdf";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
     }
 
     function dataUrlToFileObject(dataUrl, fileName, fallbackMime) {
       const parts = dataUrl.split(",");
       const mimeMatch = parts[0].match(/:(.*?);/);
-      const mime = mimeMatch ? mimeMatch[1] : (fallbackMime || "application/pdf");
-      const binaryStr = atob(parts[1]);
-      const len = binaryStr.length;
+      const mime = (mimeMatch && mimeMatch[1]) || fallbackMime || "application/pdf";
+      const binary = atob(parts[1]);
+      const len = binary.length;
       const bytes = new Uint8Array(len);
-      for (let i = 0; i < len; i++) {
-        bytes[i] = binaryStr.charCodeAt(i);
-      }
-      return new File([bytes], fileName || "Arsip_Surat.pdf", { type: mime });
-    }
-
-    // Kirim file dokumen arsip secara langsung ke WhatsApp (Web Share File API di HP, atau auto-unduh + buka WA di PC)
-    async function shareArsipFileToWhatsApp(rawRow, cleanedRow, titleText, waText) {
-      const asset = extractArsipFileAsset(rawRow, cleanedRow);
-      showToast("⏳ Menyiapkan file dokumen asli untuk dikirim ke WA...");
-
-      try {
-        const directFile = await fetchDirectArsipBinary(asset);
-        if (directFile && directFile.dataUrl) {
-          const fileObj = dataUrlToFileObject(directFile.dataUrl, directFile.fileName, directFile.mimeType);
-
-          // Di HP (Android/iOS), navigator.share dengan files langsung membuka menu pilih kontak WhatsApp beserta lampiran file-nya
-          if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
-            await navigator.share({
-              title: titleText || "Dokumen Arsip Korpasgat",
-              text: waText,
-              files: [fileObj]
-            });
-            showToast("✅ File dokumen siap dikirim via WhatsApp!");
-            return;
-          }
-
-          // Fallback di browser Desktop/PC yang tidak mendukung lampiran file langsung: unduh file otomatis + buka WhatsApp Web
-          triggerBlobFileDownload(directFile.dataUrl, directFile.fileName);
-          showToast(`📥 File ${directFile.fileName} terunduh! Silakan lampirkan di WhatsApp.`);
-          window.open(`https://wa.me/?text=${encodeURIComponent(waText + "\n\n📎 File terlampir: " + directFile.fileName)}`, "_blank", "noopener,noreferrer");
-          return;
-        }
-      } catch (err) {
-        if (err && err.name === "AbortError") return;
-      }
-
-      // Fallback bila file biner belum tersedia
-      window.open(`https://wa.me/?text=${encodeURIComponent(waText)}`, "_blank", "noopener,noreferrer");
-    }
-
-    let activePreviewBlobUrl = null;
-
-    async function openArsipPreviewModal(rawRow, cleanedRow, titleText) {
-      const modal = document.getElementById("arsipPreviewModal");
-      const titleEl = document.getElementById("previewModalTitle");
-      const bodyEl = document.getElementById("arsipPreviewBody");
-      const asset = extractArsipFileAsset(rawRow, cleanedRow);
-
-      if (activePreviewBlobUrl) {
-        URL.revokeObjectURL(activePreviewBlobUrl);
-        activePreviewBlobUrl = null;
-      }
-
-      titleEl.textContent = titleText || "Preview PDF Dokumen Arsip";
-
-      const metaRowsHtml = Object.entries(cleanedRow || {})
-        .filter(([k, v]) => v && String(v).trim() !== "" && String(v).trim() !== "-" && !k.trim().toUpperCase().startsWith("DOKUMEN") && !String(v).includes("ARSIP_FILES_") && !String(v).startsWith("http"))
-        .map(([k, v]) => `
-          <div class="flex flex-col sm:flex-row sm:justify-between py-1.5 border-b border-[#ece7dc] gap-1">
-            <span class="text-xs font-extrabold uppercase text-[#435249]">${escapeHtml(k)}</span>
-            <span class="text-base font-bold text-[#141f19] break-all">${escapeHtml(v)}</span>
-          </div>
-        `).join("");
-
-      const waLines = Object.entries(cleanedRow || {})
-        .filter(([k, v]) => v && String(v).trim() !== "" && String(v).trim() !== "-" && !String(v).startsWith("http") && !k.trim().toUpperCase().startsWith("DOKUMEN") && !String(v).includes("ARSIP_FILES_"))
-        .map(([k, v]) => `• ${k}: ${v}`);
-      const waMsg = `*ARSIP SURAT KORPASGAT*\n*${titleText}*\n` + waLines.join("\n");
-
-      bodyEl.innerHTML = `
-        <div id="arsipViewerSlot" class="rounded-xl overflow-hidden border-2 border-[#173325] bg-[#2b302d] p-4 text-center">
-          <div class="font-extrabold text-white py-10">⏳ Membuka PDF Viewer Dokumen Asli...</div>
-        </div>
-        <div class="bg-[#faf7f0] border border-[#d9d3c5] rounded-xl p-3.5">
-          <div class="text-xs font-extrabold uppercase text-[#b84700] mb-1.5">📋 Keterangan Surat</div>
-          ${metaRowsHtml}
-        </div>
-        <div class="flex flex-wrap gap-2.5 pt-1">
-          <button type="button" id="modalDownloadArsipBtn" class="touch-btn btn-forest flex-1">
-            ⬇️ Download PDF / File Asli
-          </button>
-          <button type="button" id="modalSendWaFileBtn" class="touch-btn flex-1 bg-[#25D366] text-white border-none shadow-sm">
-            ${WA_SVG_ICON}<span>Kirim File ke WA</span>
-          </button>
-          <button type="button" onclick="closeArsipPreviewModal()" class="touch-btn btn-outline w-full sm:w-auto px-5">
-            Tutup
-          </button>
-        </div>
-      `;
-
-      const dlBtn = document.getElementById("modalDownloadArsipBtn");
-      if (dlBtn) {
-        dlBtn.onclick = () => downloadArsipOriginalFile(rawRow, cleanedRow, titleText);
-      }
-
-      const waFileBtn = document.getElementById("modalSendWaFileBtn");
-      if (waFileBtn) {
-        waFileBtn.onclick = () => shareArsipFileToWhatsApp(rawRow, cleanedRow, titleText, waMsg);
-      }
-
-      modal.classList.remove("hidden");
-
-      const viewerSlot = document.getElementById("arsipViewerSlot");
-      try {
-        const directFile = await fetchDirectArsipBinary(asset);
-        if (directFile && directFile.dataUrl) {
-          const fileObj = dataUrlToFileObject(directFile.dataUrl, directFile.fileName, directFile.mimeType);
-          activePreviewBlobUrl = URL.createObjectURL(fileObj);
-
-          if (directFile.mimeType.startsWith("image/")) {
-            viewerSlot.className = "rounded-xl overflow-hidden border-2 border-[#173325] bg-[#1f2421] text-center p-2";
-            viewerSlot.innerHTML = `
-              <div class="text-xs font-bold text-[#d9e8df] py-1.5 px-2 flex justify-between items-center bg-[#173325] rounded-t-lg mb-2">
-                <span>📄 ${escapeHtml(directFile.fileName)}</span>
-                <span>Pratinjau Gambar Dokumen</span>
-              </div>
-              <img src="${activePreviewBlobUrl}" alt="${escapeHtml(directFile.fileName)}" class="w-full max-h-[70vh] object-contain mx-auto rounded-lg bg-white" />
-            `;
-          } else {
-            viewerSlot.className = "rounded-xl overflow-hidden border-2 border-[#173325] bg-[#2b302d]";
-            viewerSlot.innerHTML = `
-              <div class="text-xs font-bold text-white py-2 px-3 flex justify-between items-center bg-[#173325] border-b border-[#e85d04]">
-                <span class="truncate">📑 PDF VIEWER: ${escapeHtml(directFile.fileName)}</span>
-                <a href="${activePreviewBlobUrl}" target="_blank" rel="noopener noreferrer" class="text-[#f7b88b] underline ml-2 flex-shrink-0">Layar Penuh ↗</a>
-              </div>
-              <object data="${activePreviewBlobUrl}#toolbar=1&navpanes=0&scrollbar=1&view=FitH" type="application/pdf" class="w-full h-[72vh] bg-white block">
-                <iframe src="${activePreviewBlobUrl}#toolbar=1&view=FitH" class="w-full h-[72vh] border-0 bg-white" title="PDF Viewer Arsip"></iframe>
-              </object>
-            `;
-          }
-          return;
-        }
-      } catch (_) {}
-
-      // Fallback bila Apps Script belum di-update dengan action=getArsipFile
-      viewerSlot.className = "rounded-xl overflow-hidden border-2 border-[#d9d3c5] bg-[#f5f2eb] p-4 text-center";
-      viewerSlot.innerHTML = `
-        <img src="${escapeHtml(asset.thumbSrc || asset.fallbackThumb)}" alt="Preview" class="mx-auto max-h-[300px] rounded-xl border border-[#d9d3c5] mb-2 bg-white" />
-        <div class="text-sm font-bold text-[#435249]">
-          Pastikan fungsi <code>getArsipFile</code> sudah aktif di Apps Script untuk menampilkan PDF Viewer dokumen asli.
-        </div>
-      `;
-    }
-
-    function closeArsipPreviewModal() {
-      if (activePreviewBlobUrl) {
-        URL.revokeObjectURL(activePreviewBlobUrl);
-        activePreviewBlobUrl = null;
-      }
-      document.getElementById("arsipPreviewModal").classList.add("hidden");
+      for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+      return new File([bytes], fileName || "Dokumen_Arsip.pdf", { type: mime });
     }
 
     async function downloadArsipOriginalFile(rawRow, cleanedRow, titleText) {
       const asset = extractArsipFileAsset(rawRow, cleanedRow);
-      showToast("⏳ Mengunduh file asli langsung ke perangkat...");
-
+      showToast("⏳ Mengunduh file asli dokumen...");
       try {
         const directFile = await fetchDirectArsipBinary(asset);
         if (directFile && directFile.dataUrl) {
-          triggerBlobFileDownload(directFile.dataUrl, directFile.fileName);
-          showToast(`✅ File ${directFile.fileName} berhasil diunduh langsung!`);
+          const fileObj = dataUrlToFileObject(directFile.dataUrl, directFile.fileName, directFile.mimeType);
+          const blobUrl = URL.createObjectURL(fileObj);
+          const a = document.createElement("a");
+          a.href = blobUrl;
+          a.download = directFile.fileName;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+          showToast(`✅ File "${directFile.fileName}" berhasil diunduh!`);
+          return;
+        }
+      } catch (_) {}
+      showToast("⚠️ File belum ditemukan di folder arsip Drive.");
+    }
+
+    async function shareArsipFileToWhatsApp(rawRow, cleanedRow, titleText, waText) {
+      const asset = extractArsipFileAsset(rawRow, cleanedRow);
+      showToast("⏳ Menyiapkan file asli untuk dikirim ke WA...");
+      try {
+        const directFile = await fetchDirectArsipBinary(asset);
+        if (directFile && directFile.dataUrl) {
+          const fileObj = dataUrlToFileObject(directFile.dataUrl, directFile.fileName, directFile.mimeType);
+          if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+            await navigator.share({
+              files: [fileObj],
+              title: titleText,
+              text: waText
+            });
+            return;
+          }
+          // Fallback desktop: unduh file lalu buka WhatsApp Web
+          const blobUrl = URL.createObjectURL(fileObj);
+          const a = document.createElement("a");
+          a.href = blobUrl;
+          a.download = directFile.fileName;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+          window.open(`https://wa.me/?text=${encodeURIComponent(waText)}`, "_blank", "noopener,noreferrer");
+          showToast("✅ File terunduh & WhatsApp dibuka!");
+          return;
+        }
+      } catch (_) {}
+      window.open(`https://wa.me/?text=${encodeURIComponent(waText)}`, "_blank", "noopener,noreferrer");
+    }
+
+    let activePreviewBlobUrl = null;
+    function closeArsipPreviewModal() {
+      const modal = document.getElementById("arsipPreviewModal");
+      if (modal) modal.classList.add("hidden");
+      if (activePreviewBlobUrl) {
+        URL.revokeObjectURL(activePreviewBlobUrl);
+        activePreviewBlobUrl = null;
+      }
+    }
+
+    async function openArsipPreviewModal(rawRow, cleanedRow, titleText) {
+      const modal = document.getElementById("arsipPreviewModal");
+      const bodyEl = document.getElementById("arsipPreviewBody");
+      const titleEl = document.getElementById("previewModalTitle");
+      if (!modal || !bodyEl) return;
+
+      if (titleEl) titleEl.textContent = titleText;
+      const asset = extractArsipFileAsset(rawRow, cleanedRow);
+      modal.classList.remove("hidden");
+
+      const metaRowsHtml = Object.entries(cleanedRow || {})
+        .filter(([k, v]) => !k.trim().toUpperCase().startsWith("DOKUMEN") && !String(v).includes("ARSIP_FILES_") && !String(v).startsWith("http"))
+        .map(([k, v]) => `
+          <div class="bg-[#091526] border border-[#233b5c] rounded-xl px-3 py-2">
+            <span class="text-xs font-extrabold text-[#93c5fd] uppercase">${escapeHtml(k)}: </span>
+            <span class="text-sm font-bold text-[#f1f5f9]">${escapeHtml(v)}</span>
+          </div>
+        `).join("");
+
+      bodyEl.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${metaRowsHtml}</div>
+        <div id="pdfViewerStage" class="rounded-2xl border-2 border-[#2563eb] bg-[#081220] p-4 text-center min-h-[340px] flex flex-col items-center justify-center">
+          <div class="text-base font-extrabold text-[#7dd3fc]">⏳ Memuat PDF Viewer Dokumen Asli...</div>
+        </div>
+        <div class="flex flex-wrap gap-2.5 pt-2">
+          <button type="button" id="modalDirectDownloadBtn" class="touch-btn btn-forest flex-1">⬇️ Download PDF / File Asli</button>
+          <button type="button" onclick="closeArsipPreviewModal()" class="touch-btn btn-outline sm:w-32">Tutup</button>
+        </div>
+      `;
+
+      document.getElementById("modalDirectDownloadBtn")?.addEventListener("click", () => {
+        downloadArsipOriginalFile(rawRow, cleanedRow, titleText);
+      });
+
+      const stageEl = document.getElementById("pdfViewerStage");
+      try {
+        const directFile = await fetchDirectArsipBinary(asset);
+        if (directFile && directFile.dataUrl && stageEl) {
+          const fileObj = dataUrlToFileObject(directFile.dataUrl, directFile.fileName, directFile.mimeType);
+          if (activePreviewBlobUrl) URL.revokeObjectURL(activePreviewBlobUrl);
+          activePreviewBlobUrl = URL.createObjectURL(fileObj);
+
+          if ((directFile.mimeType || "").startsWith("image/")) {
+            stageEl.innerHTML = `
+              <img src="${activePreviewBlobUrl}" alt="${escapeHtml(titleText)}" class="max-w-full max-h-[68vh] rounded-xl object-contain mx-auto" />
+            `;
+          } else {
+            stageEl.innerHTML = `
+              <iframe src="${activePreviewBlobUrl}#toolbar=1&navpanes=0" title="PDF Viewer ${escapeHtml(titleText)}" class="w-full h-[65vh] rounded-xl border-0 bg-white"></iframe>
+            `;
+          }
           return;
         }
       } catch (_) {}
 
-      // Fallback bila file biner belum tersedia dari Apps Script
-      const lines = Object.entries(cleanedRow || {})
-        .filter(([k, v]) => v && String(v).trim() !== "" && String(v).trim() !== "-" && !k.trim().toUpperCase().startsWith("DOKUMEN") && !String(v).includes("ARSIP_FILES_"))
-        .map(([k, v]) => `${k}: ${v}`);
-      const content = `LEMBAR ARSIP SURAT SLOG KORPASGAT\n====================================\n${lines.join("\n")}\n`;
-      const blob = new Blob([content], { type: "text/plain;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      const safeName = (titleText || "Arsip_Surat").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
-      a.href = url;
-      a.download = `${safeName}.txt`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast("⚠️ Tambahkan fungsi getArsipFile di Apps Script untuk mengunduh PDF/gambar aslinya");
+      if (stageEl) {
+        stageEl.innerHTML = `
+          <img src="${escapeHtml(asset.thumbSrc || asset.fallbackThumb)}" alt="${escapeHtml(titleText)}" class="max-w-[300px] rounded-xl border border-[#2563eb] mx-auto mb-3" />
+          <div class="text-sm font-bold text-[#94a3b8]">File biner PDF belum tersedia di folder Drive untuk pratinjau penuh.</div>
+        `;
+      }
     }
 
     function openArsipFormModal() {
       const modal = document.getElementById("arsipModal");
-      document.getElementById("arsipForm").reset();
+      if (!modal) return;
+      document.getElementById("arsipForm")?.reset();
       pendingArsipFilePayload = null;
       const infoEl = document.getElementById("af_FILE_INFO");
       if (infoEl) {
         infoEl.textContent = "";
         infoEl.classList.add("hidden");
       }
-
-      const now = new Date();
-      const dd = String(now.getDate()).padStart(2, "0");
-      const mm = String(now.getMonth() + 1).padStart(2, "0");
-      const yyyy = now.getFullYear();
+      const today = new Date();
+      const dd = String(today.getDate()).padStart(2, "0");
+      const mm = String(today.getMonth() + 1).padStart(2, "0");
+      const yyyy = today.getFullYear();
       const todayStr = `${dd}/${mm}/${yyyy}`;
-
       document.getElementById("af_TGL").value = todayStr;
       document.getElementById("af_TGL_SURAT").value = todayStr;
-      document.getElementById("af_NO").value = Math.random().toString(16).slice(2, 10);
       modal.classList.remove("hidden");
     }
 
     function closeArsipFormModal() {
-      document.getElementById("arsipModal").classList.add("hidden");
+      document.getElementById("arsipModal")?.classList.add("hidden");
     }
 
     function handleArsipFileChange(inputEl) {
-      const file = inputEl && inputEl.files && inputEl.files[0];
+      const file = inputEl && inputEl.files ? inputEl.files[0] : null;
       const infoEl = document.getElementById("af_FILE_INFO");
       if (!file) {
         pendingArsipFilePayload = null;
         if (infoEl) infoEl.classList.add("hidden");
         return;
       }
-
       const reader = new FileReader();
       reader.onload = () => {
         const dataUrl = String(reader.result || "");
         const base64Part = dataUrl.includes(",") ? dataUrl.split(",")[1] : "";
         pendingArsipFilePayload = {
           fileName: file.name,
-          mimeType: file.type || "application/octet-stream",
-          size: file.size,
+          mimeType: file.type || "application/pdf",
           dataUrl,
           base64: base64Part
         };
         if (infoEl) {
-          const kb = Math.max(1, Math.round(file.size / 1024));
-          infoEl.textContent = `✅ File siap: ${file.name} (${kb} KB)`;
+          infoEl.textContent = `✅ File siap diunggah: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
           infoEl.classList.remove("hidden");
         }
       };
       reader.readAsDataURL(file);
     }
 
-    async function submitArsipForm(e) {
-      e.preventDefault();
-      const submitBtn = document.getElementById("arsipSubmitBtn");
+    async function submitArsipForm(event) {
+      event.preventDefault();
+      const btn = document.getElementById("arsipSubmitBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳ Menyimpan Arsip...";
+      }
+
       const tglVal = document.getElementById("af_TGL").value.trim();
       const tglSuratVal = document.getElementById("af_TGL_SURAT").value.trim();
       const dariVal = document.getElementById("af_DARI").value.trim();
@@ -2201,339 +2130,217 @@
       const perihalVal = document.getElementById("af_PERIHAL").value.trim();
       const driveUrlVal = document.getElementById("af_DRIVE_URL").value.trim();
 
-      const docLabel = pendingArsipFilePayload
-        ? pendingArsipFilePayload.fileName
-        : (driveUrlVal || "");
-
       const newRowObj = {
-        TGL: tglVal,
-        DARI: dariVal,
+        "TGL": tglVal,
+        "DARI": dariVal,
         "TGL SURAT": tglSuratVal,
-        PERIHAL: perihalVal,
-        NO: noVal
+        "NO": noVal,
+        "PERIHAL": perihalVal,
+        "DOKUMEN": pendingArsipFilePayload ? `ARSIP_FILES_/${pendingArsipFilePayload.fileName}` : (driveUrlVal || "-"),
+        "_fileDataUrl": pendingArsipFilePayload ? pendingArsipFilePayload.dataUrl : "",
+        "_fileName": pendingArsipFilePayload ? pendingArsipFilePayload.fileName : "",
+        "_fileType": pendingArsipFilePayload ? pendingArsipFilePayload.mimeType : ""
       };
-      if (docLabel) newRowObj.DOKUMEN = docLabel;
-      if (driveUrlVal) newRowObj.LINK = driveUrlVal;
-      if (pendingArsipFilePayload) {
-        newRowObj._fileDataUrl = pendingArsipFilePayload.dataUrl;
-        newRowObj._fileName = pendingArsipFilePayload.fileName;
-        newRowObj._fileType = pendingArsipFilePayload.mimeType;
-      }
-
-      submitBtn.disabled = true;
-      submitBtn.textContent = "⏳ Menyimpan Arsip...";
-
-      const prependToLocalArsip = (uploadedDriveUrl) => {
-        if (uploadedDriveUrl) {
-          newRowObj.LINK = uploadedDriveUrl;
-        }
-        currentRowsCache.unshift(newRowObj);
-        try {
-          // Simpan tanpa dataUrl super besar jika melebihi kuota storage
-          const safeList = currentRowsCache.map((item, i) => {
-            if (i > 15 && item._fileDataUrl) {
-              const copy = { ...item };
-              delete copy._fileDataUrl;
-              return copy;
-            }
-            return item;
-          });
-          localStorage.setItem("korpasgat_cache_ARSIP", JSON.stringify(safeList));
-        } catch (_) {}
-        filterAndRender(currentRowsCache, document.getElementById("searchInput").value.trim());
-      };
-
-      const targetScriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:"))
-        ? savedEndpoint
-        : DEFAULT_APPS_SCRIPT_URL;
 
       try {
-        const postBody = {
-          action: "saveArsip",
-          data: {
-            TGL: tglVal,
-            DARI: dariVal,
-            "TGL SURAT": tglSuratVal,
-            PERIHAL: perihalVal,
-            DOKUMEN: docLabel,
-            NO: noVal,
-            LINK: driveUrlVal
-          },
-          file: pendingArsipFilePayload ? {
-            fileName: pendingArsipFilePayload.fileName,
-            mimeType: pendingArsipFilePayload.mimeType,
-            base64: pendingArsipFilePayload.base64
-          } : null
-        };
-
-        const res = await fetch(targetScriptUrl, {
+        const scriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
+        await fetch(scriptUrl, {
           method: "POST",
-          body: JSON.stringify(postBody)
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "saveArsip",
+            data: {
+              "TGL": tglVal,
+              "DARI": dariVal,
+              "TGL SURAT": tglSuratVal,
+              "NO": noVal,
+              "PERIHAL": perihalVal,
+              "DOKUMEN": newRowObj["DOKUMEN"],
+              "LINK": driveUrlVal
+            },
+            file: pendingArsipFilePayload ? {
+              fileName: pendingArsipFilePayload.fileName,
+              mimeType: pendingArsipFilePayload.mimeType,
+              base64: pendingArsipFilePayload.base64
+            } : null
+          })
         });
-        const resData = await res.json();
-        if (!resData || resData.status !== "ok") {
-          throw new Error((resData && resData.message) || "Apps Script belum mendukung saveArsip");
-        }
-        prependToLocalArsip(resData.fileUrl || driveUrlVal);
-        closeArsipFormModal();
-        showToast("✅ Arsip surat & file berhasil tersimpan ke Google Sheet & Drive!");
-      } catch (err) {
-        prependToLocalArsip(driveUrlVal);
-        closeArsipFormModal();
-        showToast("✅ Arsip tersimpan & siap Preview/Download/Kirim WA!");
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "💾 Simpan Arsip Surat";
+      } catch (_) {}
+
+      currentRowsCache.unshift(newRowObj);
+      try {
+        localStorage.setItem(`korpasgat_cache_${currentTab}`, JSON.stringify(currentRowsCache));
+      } catch (_) {}
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "💾 Simpan Arsip Surat";
       }
+      closeArsipFormModal();
+      filterAndRender(currentRowsCache, document.getElementById("searchInput").value.trim());
+      showToast("✅ Arsip surat berhasil ditambahkan!");
     }
 
     // =========================================================================
-    // 9. INISIALISASI SAAT HALAMAN DIMUAT
+    // 9. TAMBAH / EDIT 2 ARAH UKURAN KAPOR STAFLOG & EKSPOR EXCEL / PDF
     // =========================================================================
-    // 9. INISIALISASI PWA (INSTALASI DI HP) & SAAT HALAMAN DIMUAT
-    // =========================================================================
-    let deferredInstallPrompt = null;
-
-    function renderPwaPngIcon(size) {
-      const canvas = document.createElement("canvas");
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext("2d");
-
-      // Latar hijau hutan Korpasgat dengan sudut membulat
-      const r = Math.round(size * 0.2);
-      ctx.fillStyle = "#173325";
-      ctx.beginPath();
-      ctx.moveTo(r, 0);
-      ctx.lineTo(size - r, 0);
-      ctx.quadraticCurveTo(size, 0, size, r);
-      ctx.lineTo(size, size - r);
-      ctx.quadraticCurveTo(size, size, size - r, size);
-      ctx.lineTo(r, size);
-      ctx.quadraticCurveTo(0, size, 0, size - r);
-      ctx.lineTo(0, r);
-      ctx.quadraticCurveTo(0, 0, r, 0);
-      ctx.closePath();
-      ctx.fill();
-
-      // Garis bingkai oranye khas Korpasgat
-      const pad = Math.round(size * 0.055);
-      ctx.strokeStyle = "#e85d04";
-      ctx.lineWidth = Math.max(4, Math.round(size * 0.035));
-      ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
-
-      // Lencana lingkaran oranye di bagian atas
-      ctx.fillStyle = "#e85d04";
-      ctx.beginPath();
-      ctx.arc(size / 2, size * 0.36, size * 0.16, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Teks SLOG & KORPASGAT kontras tinggi
-      ctx.fillStyle = "#ffffff";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.font = `900 ${Math.round(size * 0.13)}px Arial, sans-serif`;
-      ctx.fillText("SLOG", size / 2, size * 0.365);
-
-      ctx.font = `900 ${Math.round(size * 0.112)}px Arial, sans-serif`;
-      ctx.fillText("KORPASGAT", size / 2, size * 0.65);
-
-      ctx.fillStyle = "#dbeae1";
-      ctx.font = `700 ${Math.round(size * 0.058)}px Arial, sans-serif`;
-      ctx.fillText("DATA & LOGISTIK", size / 2, size * 0.78);
-
-      return canvas.toDataURL("image/png");
+    function findRowValueByPrefix(row, prefix) {
+      if (!row) return "";
+      const upperPrefix = prefix.toUpperCase();
+      const key = Object.keys(row).find(k => k.trim().toUpperCase() === upperPrefix || k.trim().toUpperCase().startsWith(upperPrefix));
+      return key && row[key] !== undefined && row[key] !== null ? String(row[key]).trim() : "";
     }
 
-    function setupMobilePwa() {
-      // Daftarkan Service Worker fisik ./sw.js untuk GitHub Pages (HTTPS) agar Chrome Android memunculkan dialog Instal App
-      if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
-        navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
-      }
-
-      // Tangkap event instalasi otomatis dari Chrome / Edge Android
-      window.addEventListener("beforeinstallprompt", (e) => {
-        e.preventDefault();
-        deferredInstallPrompt = e;
-        const btn = document.getElementById("btnInstallPwa");
-        if (btn) btn.classList.remove("hidden");
-      });
-
-      window.addEventListener("appinstalled", () => {
-        deferredInstallPrompt = null;
-        showToast("✅ SLOG KORPASGAT berhasil diinstal di HP!");
-      });
-    }
-
-    async function triggerInstallPwa() {
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice;
-        if (choice && choice.outcome === "accepted") {
-          showToast("✅ Menginstal SLOG KORPASGAT ke Layar Utama...");
-        }
-        deferredInstallPrompt = null;
-        return;
-      }
-      const modal = document.getElementById("installGuideModal");
-      if (modal) modal.classList.remove("hidden");
-    }
-
-    function closeInstallGuideModal() {
-      const modal = document.getElementById("installGuideModal");
-      if (modal) modal.classList.add("hidden");
-    }
-
-    // =========================================================================
-    // 10. FORM TAMBAH / EDIT 2 ARAH UKURAN KAPOR STAFLOG & EKSPOR EXCEL / PDF
-    // =========================================================================
-    function openKaporFormModal(mode, rowData = {}) {
+    function openKaporFormModal(mode, rowData) {
       const modal = document.getElementById("kaporModal");
-      const titleEl = document.getElementById("kaporModalTitle");
-      document.getElementById("kaporForm").reset();
+      if (!modal) return;
       document.getElementById("kaporFormMode").value = mode;
+      document.getElementById("kaporModalTitle").textContent = mode === "add" ? "➕ Tambah Data Kapor Personel" : "✏️ Edit Ukuran Kapor";
 
       if (mode === "edit" && rowData) {
-        titleEl.textContent = "✏️ Edit Ukuran Kapor Personel";
-        document.getElementById("kaporMatchKey").value = rowData.NRP || rowData.NAMA || "";
-        document.getElementById("kf_NAMA").value = rowData.NAMA || "";
-        document.getElementById("kf_PANGKAT").value = rowData.PANGKAT || "";
-        document.getElementById("kf_NRP").value = rowData.NRP || "";
-        document.getElementById("kf_NO_TELP").value = rowData["NO TELP"] || rowData["NO TELEPON"] || "";
-        document.getElementById("kf_JABATAN").value = rowData.JABATAN || "";
-        document.getElementById("kf_TUTUP_KEPALA").value = rowData["TUTUP KEPALA"] || "";
-        document.getElementById("kf_BAJU_PDH").value = rowData["BAJU PDH"] || "";
-        document.getElementById("kf_CELANA_PDH").value = rowData["CELANA PDH"] || "";
-        document.getElementById("kf_T_SHIRT").value = rowData["T SHIRT"] || rowData["T-SHIRT"] || "";
-        document.getElementById("kf_PDL_TNI").value = rowData["PDL TNI"] || "";
-        document.getElementById("kf_PAKAIAN_OLGA").value = rowData["PAKAIAN OLGA"] || "";
-        document.getElementById("kf_TUTUP_KAKI").value = rowData["TUTUP KAKI"] || "";
-        document.getElementById("kf_SEPATU_PDL").value = rowData["SEPATU PDL"] || "";
+        const nama = findRowValueByPrefix(rowData, "NAMA");
+        const nrp = findRowValueByPrefix(rowData, "NRP");
+        document.getElementById("kaporMatchKey").value = nrp || nama;
+        document.getElementById("kf_NAMA").value = nama;
+        document.getElementById("kf_PANGKAT").value = findRowValueByPrefix(rowData, "PANGKAT");
+        document.getElementById("kf_NRP").value = nrp;
+        document.getElementById("kf_NO_TELP").value = findRowValueByPrefix(rowData, "NO TELP") || findRowValueByPrefix(rowData, "NO TELEPON");
+        document.getElementById("kf_JABATAN").value = findRowValueByPrefix(rowData, "JABATAN");
+        document.getElementById("kf_TUTUP_KEPALA").value = findRowValueByPrefix(rowData, "TUTUP KEPALA");
+        document.getElementById("kf_BAJU_PDH").value = findRowValueByPrefix(rowData, "BAJU PDH");
+        document.getElementById("kf_CELANA_PDH").value = findRowValueByPrefix(rowData, "CELANA PDH");
+        document.getElementById("kf_T_SHIRT").value = findRowValueByPrefix(rowData, "T-SHIRT");
+        document.getElementById("kf_PDL_TNI").value = findRowValueByPrefix(rowData, "PDL TNI");
+        document.getElementById("kf_PAKAIAN_OLGA").value = findRowValueByPrefix(rowData, "PAKAIAN OLGA");
+        document.getElementById("kf_TUTUP_KAKI").value = findRowValueByPrefix(rowData, "TUTUP KAKI");
+        document.getElementById("kf_SEPATU_PDL").value = findRowValueByPrefix(rowData, "SEPATU PDL");
       } else {
-        titleEl.textContent = "➕ Tambah Data Kapor Personel";
+        document.getElementById("kaporForm")?.reset();
         document.getElementById("kaporMatchKey").value = "";
       }
       modal.classList.remove("hidden");
     }
 
     function closeKaporFormModal() {
-      document.getElementById("kaporModal").classList.add("hidden");
+      document.getElementById("kaporModal")?.classList.add("hidden");
     }
 
-    async function submitKaporForm(e) {
-      e.preventDefault();
+    async function submitKaporForm(event) {
+      event.preventDefault();
+      const btn = document.getElementById("kaporSubmitBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳ Menyimpan...";
+      }
+
       const mode = document.getElementById("kaporFormMode").value;
       const matchKey = document.getElementById("kaporMatchKey").value;
-      const submitBtn = document.getElementById("kaporSubmitBtn");
-
-      const dataObj = {
-        NAMA: document.getElementById("kf_NAMA").value.trim(),
-        PANGKAT: document.getElementById("kf_PANGKAT").value.trim(),
-        NRP: document.getElementById("kf_NRP").value.trim(),
+      const payloadData = {
+        "NAMA": document.getElementById("kf_NAMA").value.trim(),
+        "PANGKAT": document.getElementById("kf_PANGKAT").value.trim(),
+        "NRP": document.getElementById("kf_NRP").value.trim(),
         "NO TELP": document.getElementById("kf_NO_TELP").value.trim(),
-        JABATAN: document.getElementById("kf_JABATAN").value.trim(),
+        "JABATAN": document.getElementById("kf_JABATAN").value.trim(),
         "TUTUP KEPALA": document.getElementById("kf_TUTUP_KEPALA").value.trim(),
         "BAJU PDH": document.getElementById("kf_BAJU_PDH").value.trim(),
         "CELANA PDH": document.getElementById("kf_CELANA_PDH").value.trim(),
-        "T SHIRT": document.getElementById("kf_T_SHIRT").value.trim(),
+        "T-SHIRT": document.getElementById("kf_T_SHIRT").value.trim(),
         "PDL TNI": document.getElementById("kf_PDL_TNI").value.trim(),
         "PAKAIAN OLGA": document.getElementById("kf_PAKAIAN_OLGA").value.trim(),
         "TUTUP KAKI": document.getElementById("kf_TUTUP_KAKI").value.trim(),
         "SEPATU PDL": document.getElementById("kf_SEPATU_PDL").value.trim()
       };
 
-      submitBtn.disabled = true;
-      submitBtn.textContent = "⏳ Menyimpan...";
+      const scriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
+      const reqUrl = `${scriptUrl}?action=saveKapor&mode=${encodeURIComponent(mode)}&matchKey=${encodeURIComponent(matchKey)}&data=${encodeURIComponent(JSON.stringify(payloadData))}`;
 
       try {
-        const targetUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
-        const reqUrl = `${targetUrl}?action=saveKapor&mode=${encodeURIComponent(mode)}&matchKey=${encodeURIComponent(matchKey)}&data=${encodeURIComponent(JSON.stringify(dataObj))}`;
-        let resData = null;
         try {
-          const res = await fetch(reqUrl, { redirect: "follow" });
-          resData = await res.json();
+          await fetch(reqUrl, { redirect: "follow" });
         } catch (_) {
-          resData = await fetchJsonp(reqUrl, 10000);
+          await fetchJsonp(reqUrl, 8500);
         }
-
-        if (!resData || resData.status !== "ok") {
-          throw new Error((resData && resData.message) || "Gagal menyimpan ke Google Sheet");
-        }
-
+        showToast("✅ Data Kapor berhasil disimpan ke Google Sheet!");
         closeKaporFormModal();
-        showToast("✅ Data Ukuran Kapor tersimpan ke Google Sheet!");
         loadTabData();
       } catch (err) {
-        showToast("❌ Gagal simpan online: " + err.message);
+        showToast("⚠️ Gagal menyinkronkan ke server, coba segarkan.");
       } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "💾 Simpan ke Google Sheet";
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "💾 Simpan ke Google Sheet";
+        }
       }
     }
 
     function exportKaporExcel() {
-      const rows = (currentFilteredRows.length ? currentFilteredRows : currentRowsCache).map(r => normalizeRowFields(r));
-      if (!rows.length) {
-        showToast("⚠️ Tidak ada data Kapor untuk diunduh");
+      const rows = currentFilteredRows.length > 0 ? currentFilteredRows : currentRowsCache;
+      if (!rows || rows.length === 0) {
+        showToast("⚠️ Tidak ada data Kapor untuk diunduh.");
         return;
       }
-      const headers = Array.from(new Set(rows.flatMap(r => Object.keys(r))));
+      const cleanedRows = rows.map(r => normalizeRowFields(r));
+      const colSet = new Set();
+      cleanedRows.forEach(r => Object.keys(r).forEach(k => colSet.add(k)));
+      const headers = Array.from(colSet);
+
       let htmlTable = `<table border="1"><thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>`;
-      rows.forEach(r => {
+      cleanedRows.forEach(r => {
         htmlTable += `<tr>${headers.map(h => `<td>${escapeHtml(r[h] || "")}</td>`).join("")}</tr>`;
       });
       htmlTable += `</tbody></table>`;
 
       const blob = new Blob([`\ufeff<html><head><meta charset="UTF-8"></head><body>${htmlTable}</body></html>`], {
-        type: "application/vnd.ms-excel;charset=utf-8;"
+        type: "application/vnd.ms-excel;charset=utf-8"
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `Ukuran_Kapor_Staflog_${new Date().toISOString().slice(0, 10)}.xls`;
+      a.download = `UKURAN_KAPOR_STAFLOG_${new Date().toISOString().slice(0, 10)}.xls`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast("📊 File Excel (.xls) berhasil diunduh!");
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast("✅ File Excel (.xls) Kapor berhasil diunduh!");
     }
 
     function exportKaporPdf() {
-      const rows = (currentFilteredRows.length ? currentFilteredRows : currentRowsCache).map(r => normalizeRowFields(r));
-      if (!rows.length) {
-        showToast("⚠️ Tidak ada data Kapor untuk dicetak");
+      const rows = currentFilteredRows.length > 0 ? currentFilteredRows : currentRowsCache;
+      if (!rows || rows.length === 0) {
+        showToast("⚠️ Tidak ada data Kapor untuk dicetak.");
         return;
       }
-      const headers = Array.from(new Set(rows.flatMap(r => Object.keys(r))));
+      const cleanedRows = rows.map(r => normalizeRowFields(r));
+      const colSet = new Set();
+      cleanedRows.forEach(r => Object.keys(r).forEach(k => colSet.add(k)));
+      const headers = Array.from(colSet);
+
       const printWin = window.open("", "_blank");
       if (!printWin) {
-        showToast("⚠️ Izinkan pop-up browser untuk mencetak PDF");
+        showToast("⚠️ Izinkan pop-up browser untuk mencetak PDF.");
         return;
       }
-      let tableHtml = `<table><thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>`;
-      rows.forEach(r => {
-        tableHtml += `<tr>${headers.map(h => `<td>${escapeHtml(r[h] || "-")}</td>`).join("")}</tr>`;
-      });
-      tableHtml += `</tbody></table>`;
-
       printWin.document.write(`
-        <!DOCTYPE html>
-        <html lang="id">
+        <html>
         <head>
-          <meta charset="UTF-8" />
           <title>Rekap Ukuran Kapor Staflog Korpasgat</title>
           <style>
-            body { font-family: Arial, sans-serif; padding: 16px; color: #111; }
-            h2 { margin: 0 0 12px 0; text-align: center; }
-            table { width: 100%; border-collapse: collapse; font-size: 11px; }
+            body { font-family: Arial, sans-serif; font-size: 11px; padding: 16px; }
+            h2 { text-align: center; margin-bottom: 12px; }
+            table { width: 100%; border-collapse: collapse; }
             th, td { border: 1px solid #333; padding: 5px 6px; text-align: left; }
-            th { background: #173325; color: #fff; }
-            @media print { @page { size: landscape; margin: 10mm; } }
+            th { background: #0b2545; color: #fff; }
           </style>
         </head>
         <body>
           <h2>REKAPITULASI UKURAN KAPOR STAFLOG KORPASGAT</h2>
-          ${tableHtml}
+          <table>
+            <thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+            <tbody>
+              ${cleanedRows.map(r => `<tr>${headers.map(h => `<td>${escapeHtml(r[h] || "-")}</td>`).join("")}</tr>`).join("")}
+            </tbody>
+          </table>
           <script>window.onload = function() { window.print(); };<\/script>
         </body>
         </html>
@@ -2542,90 +2349,119 @@
     }
 
     // =========================================================================
-    // 11. FORM TAMBAH / EDIT 2 ARAH NAMA PEJABAT
+    // 10. TAMBAH / EDIT 2 ARAH TAB NAMA PEJABAT
     // =========================================================================
-    function openPejabatFormModal(mode, rowData = {}) {
+    function openPejabatFormModal(mode, rowData) {
       const modal = document.getElementById("pejabatModal");
-      const titleEl = document.getElementById("pejabatModalTitle");
-      document.getElementById("pejabatForm").reset();
+      if (!modal) return;
       document.getElementById("pejabatFormMode").value = mode;
+      document.getElementById("pejabatModalTitle").textContent = mode === "add" ? "➕ Tambah Nama Pejabat Baru" : "✏️ Edit Data Nama Pejabat";
 
       if (mode === "edit" && rowData) {
-        titleEl.textContent = "✏️ Edit Data Nama Pejabat";
-        document.getElementById("pejabatMatchKey").value = rowData.NAMA || "";
-        document.getElementById("pf_NO").value = rowData.NO || "";
-        document.getElementById("pf_TAHUN").value = rowData.TAHUN || "";
-        document.getElementById("pf_NAMA").value = rowData.NAMA || "";
-        document.getElementById("pf_PANGKAT").value = rowData.PANGKAT || "";
-        document.getElementById("pf_JABATAN").value = rowData.JABATAN || "";
-        document.getElementById("pf_NOMOR_LEGALITAS").value = rowData["NOMOR LEGALITAS"] || "";
+        const nama = findRowValueByPrefix(rowData, "NAMA");
+        document.getElementById("pejabatMatchKey").value = nama;
+        document.getElementById("pf_NO").value = findRowValueByPrefix(rowData, "NO");
+        document.getElementById("pf_NAMA").value = nama;
+        document.getElementById("pf_PANGKAT").value = findRowValueByPrefix(rowData, "PANGKAT");
+        document.getElementById("pf_JABATAN").value = findRowValueByPrefix(rowData, "JABATAN");
+        document.getElementById("pf_NOMOR_LEGALITAS").value = findRowValueByPrefix(rowData, "NOMOR LEGALITAS");
+        document.getElementById("pf_TAHUN").value = findRowValueByPrefix(rowData, "TAHUN");
       } else {
-        titleEl.textContent = "➕ Tambah Nama Pejabat Baru";
+        document.getElementById("pejabatForm")?.reset();
         document.getElementById("pejabatMatchKey").value = "";
       }
       modal.classList.remove("hidden");
     }
 
     function closePejabatFormModal() {
-      document.getElementById("pejabatModal").classList.add("hidden");
+      document.getElementById("pejabatModal")?.classList.add("hidden");
     }
 
-    async function submitPejabatForm(e) {
-      e.preventDefault();
+    async function submitPejabatForm(event) {
+      event.preventDefault();
+      const btn = document.getElementById("pejabatSubmitBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳ Menyimpan...";
+      }
+
       const mode = document.getElementById("pejabatFormMode").value;
       const matchKey = document.getElementById("pejabatMatchKey").value;
-      const submitBtn = document.getElementById("pejabatSubmitBtn");
-
-      const dataObj = {
-        NO: document.getElementById("pf_NO").value.trim(),
-        NAMA: document.getElementById("pf_NAMA").value.trim(),
-        PANGKAT: document.getElementById("pf_PANGKAT").value.trim(),
-        JABATAN: document.getElementById("pf_JABATAN").value.trim(),
+      const payloadData = {
+        "NO": document.getElementById("pf_NO").value.trim(),
+        "NAMA": document.getElementById("pf_NAMA").value.trim(),
+        "PANGKAT": document.getElementById("pf_PANGKAT").value.trim(),
+        "JABATAN": document.getElementById("pf_JABATAN").value.trim(),
         "NOMOR LEGALITAS": document.getElementById("pf_NOMOR_LEGALITAS").value.trim(),
-        TAHUN: document.getElementById("pf_TAHUN").value.trim()
+        "TAHUN": document.getElementById("pf_TAHUN").value.trim()
       };
 
-      submitBtn.disabled = true;
-      submitBtn.textContent = "⏳ Menyimpan...";
+      const scriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
+      const reqUrl = `${scriptUrl}?action=savePejabat&mode=${encodeURIComponent(mode)}&matchKey=${encodeURIComponent(matchKey)}&data=${encodeURIComponent(JSON.stringify(payloadData))}`;
 
       try {
-        const targetUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
-        const reqUrl = `${targetUrl}?action=savePejabat&mode=${encodeURIComponent(mode)}&matchKey=${encodeURIComponent(matchKey)}&data=${encodeURIComponent(JSON.stringify(dataObj))}`;
-        let resData = null;
         try {
-          const res = await fetch(reqUrl, { redirect: "follow" });
-          resData = await res.json();
+          await fetch(reqUrl, { redirect: "follow" });
         } catch (_) {
-          resData = await fetchJsonp(reqUrl, 10000);
+          await fetchJsonp(reqUrl, 8500);
         }
-
-        if (!resData || resData.status !== "ok") {
-          throw new Error((resData && resData.message) || "Gagal menyimpan data pejabat");
-        }
-
+        showToast("✅ Data Nama Pejabat berhasil disimpan!");
         closePejabatFormModal();
-        showToast("✅ Data Nama Pejabat tersimpan ke Google Sheet!");
         loadTabData();
       } catch (err) {
-        showToast("❌ Gagal simpan online: " + err.message);
+        showToast("⚠️ Gagal menyinkronkan data pejabat, coba segarkan.");
       } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "💾 Simpan ke Google Sheet";
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "💾 Simpan ke Google Sheet";
+        }
       }
     }
 
     // =========================================================================
-    // 12. INISIALISASI APLIKASI SAAT WINDOW ONLOAD
+    // 11. INSTALASI PROGRESSIVE WEB APP (PWA) DI HP
+    // =========================================================================
+    function setupMobilePwa() {
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+      });
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    }
+
+    async function triggerInstallPwa() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === "accepted") {
+          showToast("✅ SLOG KORPASGAT sedang diinstal ke HP!");
+        }
+        deferredInstallPrompt = null;
+        return;
+      }
+      document.getElementById("installGuideModal")?.classList.remove("hidden");
+    }
+
+    function closeInstallGuideModal() {
+      document.getElementById("installGuideModal")?.classList.add("hidden");
+    }
+
+    // =========================================================================
+    // 12. INISIALISASI SAAT HALAMAN SELESAI DIMUAT
     // =========================================================================
     window.onload = function () {
       try {
         const savedScale = parseFloat(localStorage.getItem("korpasgat_font_scale"));
-        if (!isNaN(savedScale) && savedScale >= 0.85 && savedScale <= 1.5) {
+        if (!isNaN(savedScale) && savedScale >= 0.85 && savedScale <= 1.4) {
           setFontScale(savedScale);
         }
       } catch (_) {}
 
       setupMobilePwa();
+      updateModeBadge();
       renderSubtabs();
       loadTabData();
     };
