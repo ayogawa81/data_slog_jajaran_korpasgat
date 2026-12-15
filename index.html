@@ -629,6 +629,11 @@
         <select id="unitSelect" class="large-input" onchange="handleUnitFilterChange()">
           <option value="">-- Semua Satuan (Tampilkan Semua Barang) --</option>
         </select>
+        <div id="unitWaExportWrap" class="hidden mt-2.5">
+          <button type="button" id="btnSendUnitWa" onclick="sendUnitFilteredDataToWhatsApp()" class="touch-btn w-full bg-[#16a34a] hover:bg-[#15803d] text-white border-none shadow-sm">
+            📲 Kirim Data Satuan ke WA
+          </button>
+        </div>
       </div>
 
       <!-- Tombol Ekspor Excel & PDF Keseluruhan Khusus Tab UKURAN KAPOR STAFLOG -->
@@ -941,21 +946,17 @@
     // =========================================================================
     // 1. KONFIGURASI DEFAULT & DATA DEMO LENGKAP (SIAP PAKAI TANPA SERVER)
     // =========================================================================
-    const DEFAULT_SHEET_ID = "1zY-qB8sP716k3N7X-d_p_c6jE9B_f7N6a-sZ_G8v2M";
-    const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby86Y_khuLralWY5MB8DNFhwOTUT51si_XxbCS2qH_SmdXDa5KYfK2H8WMyp5lo-K9s2A/exec";
+    const DEFAULT_SHEET_ID = "1UWqo7KocAFdEyPZ9ULD5fEyRr-sznm12LHpZeiJFAXI";
+    const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxq9bQ186pFupsW_2mYH7rdTHrIPTv2b1g28hvjh61TAJxKjwodBZU_ZrX3u3ItrqxrZg/exec";
 
     const CATEGORY_TABS = {
       PERSONEL: ["NOMINATIF", "NAMA PEJABAT"],
-      ALPALSUS: ["ALPALSUS RIEL", "MATSUS PERALATAN", "REKAP MATSUS"],
-      SENJATA: ["SENMU RIEL", "SENJATA PERALATAN", "SENMU GUDANG"],
-      RANMOR: ["RANMOR KORPASGAT", "RANSUS KORPASGAT"],
+      ALPALSUS: ["ALPALSUS RIEL", "ALPALSUS TOTAL"],
+      SENJATA: ["SENMU RIEL", "SENMU TOTAL"],
+      RANMOR: ["MASTER RANMOR", "RANSUS", "CEKLIST RANSUS"],
       LOGISTIK: ["BATA LOG SAT", "UKURAN KAPOR STAFLOG"],
       ARSIP: ["ARSIP", "HOT NEWS"]
     };
-
-    const RIEL_BASE_COLS = new Set([
-      "NO", "SUS", "KODE", "NAMA BARANG", "BARANG", "KAL", "SAT", "SATUAN", "JML", "JUMLAH", "KET"
-    ]);
 
     const DEMO_DATA = {
       "NOMINATIF": [
@@ -982,13 +983,12 @@
         }
       ],
       "ALPALSUS RIEL": [],
-      "MATSUS PERALATAN": [],
-      "REKAP MATSUS": [],
+      "ALPALSUS TOTAL": [],
       "SENMU RIEL": [],
-      "SENJATA PERALATAN": [],
-      "SENMU GUDANG": [],
-      "RANMOR KORPASGAT": [],
-      "RANSUS KORPASGAT": [],
+      "SENMU TOTAL": [],
+      "MASTER RANMOR": [],
+      "RANSUS": [],
+      "CEKLIST RANSUS": [],
       "BATA LOG SAT": [],
       "UKURAN KAPOR STAFLOG": [],
       "ARSIP": [],
@@ -1006,140 +1006,242 @@
     let deferredInstallPrompt = null;
 
     function isUnitRielTab(tabName) {
-      return tabName === "SENMU RIEL" || tabName === "ALPALSUS RIEL";
+      return (
+        tabName === "SENMU RIEL" ||
+        tabName === "ALPALSUS RIEL" ||
+        tabName === "MASTER RANMOR" ||
+        tabName === "RANSUS" ||
+        tabName === "CEKLIST RANSUS"
+      );
+    }
+
+    function isRanmorUnitTab(tabName) {
+      return tabName === "MASTER RANMOR" || tabName === "RANSUS" || tabName === "CEKLIST RANSUS";
+    }
+
+    function findRowUnitColumnKey(rows) {
+      if (!rows || !rows.length) return "";
+      // Pada SENMU RIEL & ALPALSUS RIEL, nama satuan (MADIV, DENMATRA, YONKO, dst.) berbentuk kolom matriks,
+      // sedangkan kolom "SAT" / "SATUAN" berisi satuan jumlah (Pck, Btr, Ea, Unit, dll.)
+      if (currentTab === "SENMU RIEL" || currentTab === "ALPALSUS RIEL") {
+        return "";
+      }
+      const unitColCandidates = ["HAK PAKE", "HAK PAKAI", "SATUAN", "NAMA SATUAN", "KESATUAN", "SAT", "LOKASI", "PENEMPATAN"];
+      for (const cand of unitColCandidates) {
+        const hitKey = Object.keys(rows[0]).find(k => k.trim().toUpperCase() === cand);
+        if (hitKey) {
+          const sampleVals = rows
+            .map(r => String(r[hitKey] || "").trim().toUpperCase())
+            .filter(v => v && v !== "-");
+          const isMeasureOnly = sampleVals.length > 0 && sampleVals.every(v => ["UNIT", "BUAH", "SET", "PCK", "BTR", "DUS", "BH", "EA", "PSG", "LTR", "KG", "ROLL", "LEMBAR", "LBR"].includes(v));
+          if (!isMeasureOnly && sampleVals.length > 0) return hitKey;
+        }
+      }
+      return "";
+    }
+
+    function isMeasureUnitColumn(colHeader, rows) {
+      const upper = colHeader.trim().toUpperCase();
+      if (["SAT", "SATUAN", "SAT BRG", "SATUAN BARANG", "UOM", "SAT JML", "SATUAN JUMLAH"].includes(upper)) {
+        return true;
+      }
+      if (!rows || !rows.length) return false;
+      const vals = rows
+        .map(r => String(r[colHeader] || "").trim().toUpperCase())
+        .filter(v => v && v !== "-" && v !== "0");
+      if (!vals.length) return false;
+      const measureTokens = new Set(["UNIT", "BUAH", "SET", "PCK", "PACK", "BTR", "BUTIR", "DUS", "BH", "EA", "EACH", "PSG", "PASANG", "LTR", "KG", "ROLL", "LBR", "LEMBAR", "BOX", "KALENG", "BOTOL"]);
+      return vals.every(v => measureTokens.has(v));
     }
 
     function hasPositiveStock(val) {
       if (val === null || val === undefined) return false;
       const str = String(val).trim();
       if (!str || str === "-" || str === "0") return false;
-      const num = parseFloat(str.replace(/,/g, "."));
-      if (!isNaN(num)) return num > 0;
-      return true;
+      const num = parseFloat(str.replace(/[^0-9.,-]/g, "").replace(",", "."));
+      return !isNaN(num) ? num > 0 : true;
+    }
+
+    function populateUnitDropdown(rows) {
+      const box = document.getElementById("unitFilterBox");
+      const select = document.getElementById("unitSelect");
+      const waWrap = document.getElementById("unitWaExportWrap");
+      if (!box || !select) return;
+
+      if (!isUnitRielTab(currentTab)) {
+        box.classList.add("hidden");
+        waWrap?.classList.add("hidden");
+        selectedUnitFilter = "";
+        select.value = "";
+        return;
+      }
+
+      box.classList.remove("hidden");
+      const unitSet = new Set();
+      const rowUnitKey = findRowUnitColumnKey(rows);
+
+      if (rowUnitKey) {
+        (rows || []).forEach(r => {
+          const val = String(r[rowUnitKey] || "").trim();
+          if (val && val !== "-" && val.toUpperCase() !== rowUnitKey.toUpperCase()) {
+            unitSet.add(val);
+          }
+        });
+      } else {
+        // Mode matriks kolom nama satuan (MADIV, PARAKO, KOPASGAT, YONKO, DENMATRA, dst. di SENMU RIEL / ALPALSUS RIEL)
+        const nonUnitHeaders = new Set([
+          "NO", "SUS", "KODE", "NAMA BARANG", "BARANG", "NAMA MATERIIL", "NAMA ALPALSUS", "JENIS", "JENIS BARANG",
+          "MERK", "MEREK", "TYPE", "TIPE", "SPESIFIKASI", "SPEK",
+          "KAL", "KALIBER", "SAT", "SATUAN", "SAT BRG", "SATUAN BARANG", "UOM", "SAT JML", "SATUAN JUMLAH",
+          "JML", "JUMLAH", "JUMLAH RIEL", "JUMLAH TOTAL", "TOTAL", "RIEL", "TOP", "DSP", "SELISIH", "KURANG", "LEBIH",
+          "BAIK", "B", "RR", "RB", "RUSAK RINGAN", "RUSAK BERAT", "KONDISI", "KET", "KETERANGAN",
+          "MEREK RANMOR", "NO PLAT BARU", "NO PLAT LAMA", "NO REG", "NO RANGKA", "NO MESIN", "TAHUN"
+        ]);
+
+        const allHeaderKeys = new Set();
+        (rows || []).forEach(r => Object.keys(r).forEach(k => allHeaderKeys.add(k)));
+
+        allHeaderKeys.forEach(k => {
+          const upper = k.trim().toUpperCase();
+          if (
+            !upper ||
+            nonUnitHeaders.has(upper) ||
+            upper.startsWith("KOLOM_") ||
+            upper === "HEADER" ||
+            isMeasureUnitColumn(k, rows)
+          ) {
+            return;
+          }
+          // Tampilkan kolom nama satuan (MADIV, PARAKO, dst.) jika memiliki minimal 1 data atau termasuk satuan jajaran Korpasgat
+          const hasAnyStock = (rows || []).some(r => hasPositiveStock(r[k]));
+          if (hasAnyStock) {
+            unitSet.add(k.trim());
+          }
+        });
+      }
+
+      const prevValue = selectedUnitFilter;
+      select.innerHTML = `<option value="">-- Semua Satuan (Tampilkan Semua Barang) --</option>`;
+      Array.from(unitSet).forEach(unitName => {
+        const opt = document.createElement("option");
+        opt.value = unitName;
+        opt.textContent = unitName;
+        select.appendChild(opt);
+      });
+
+      if (prevValue && unitSet.has(prevValue)) {
+        select.value = prevValue;
+      } else {
+        selectedUnitFilter = "";
+        select.value = "";
+      }
+      updateUnitWaExportButton();
+    }
+
+    function updateUnitWaExportButton() {
+      const waWrap = document.getElementById("unitWaExportWrap");
+      const waBtn = document.getElementById("btnSendUnitWa");
+      if (!waWrap || !waBtn) return;
+
+      if (isUnitRielTab(currentTab) && selectedUnitFilter) {
+        waWrap.classList.remove("hidden");
+        waBtn.textContent = `📲 Kirim Data ${selectedUnitFilter} ke WA`;
+      } else {
+        waWrap.classList.add("hidden");
+      }
+    }
+
+    function handleUnitFilterChange() {
+      const select = document.getElementById("unitSelect");
+      selectedUnitFilter = select ? select.value : "";
+      visibleLimit = 100;
+      updateUnitWaExportButton();
+      filterAndRender(currentRowsCache, document.getElementById("searchInput").value.trim());
+    }
+
+    function sendUnitFilteredDataToWhatsApp() {
+      if (!isUnitRielTab(currentTab) || !selectedUnitFilter) return;
+      const rows = (currentFilteredRows && currentFilteredRows.length > 0) ? currentFilteredRows : [];
+      if (!rows.length) {
+        showToast(`⚠️ Tidak ada data untuk satuan ${selectedUnitFilter}.`);
+        return;
+      }
+
+      const lines = [
+        `*REKAP ${currentTab} — SATUAN ${selectedUnitFilter.toUpperCase()}*`,
+        `Total Item: ${rows.length}`,
+        ``
+      ];
+
+      rows.forEach((rawRow, idx) => {
+        const norm = normalizeRowFields(rawRow);
+        if (isRanmorUnitTab(currentTab)) {
+          const title = norm["MEREK RANMOR"] || norm["NAMA BARANG"] || norm["BARANG"] || `Unit #${idx + 1}`;
+          const plat = norm["NO PLAT BARU"] || norm["NO REG"] || "";
+          const kondisi = norm["KONDISI"] ? ` (${norm["KONDISI"]})` : "";
+          lines.push(`${idx + 1}. *${title}*${plat ? " — " + plat : ""}${kondisi}`);
+        } else {
+          const itemName = norm["NAMA BARANG"] || `Item #${idx + 1}`;
+          const itemQty = norm["JUMLAH"] || "-";
+          lines.push(`${idx + 1}. ${itemName} : *${itemQty}*`);
+        }
+      });
+
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`;
+      window.open(waUrl, "_blank", "noopener,noreferrer");
     }
 
     // =========================================================================
-    // 2. UTILITAS TAMPILAN, UKURAN HURUF & NOTIFIKASI TOAST
+    // 2. KONTROL TAMPILAN RAMAH MATA & NAVIGASI KATEGORI
     // =========================================================================
     function setFontScale(scale) {
-      document.documentElement.style.setProperty("--font-scale", String(scale));
+      document.documentElement.style.setProperty("--font-scale", scale);
       try { localStorage.setItem("korpasgat_font_scale", String(scale)); } catch (_) {}
-      document.getElementById("btnFontSm")?.classList.toggle("active", scale < 1);
-      document.getElementById("btnFontMd")?.classList.toggle("active", scale >= 1 && scale < 1.15);
+
+      document.getElementById("btnFontSm")?.classList.toggle("active", scale < 1.0);
+      document.getElementById("btnFontMd")?.classList.toggle("active", scale >= 1.0 && scale < 1.15);
       document.getElementById("btnFontLg")?.classList.toggle("active", scale >= 1.15);
     }
 
-    let toastTimer = null;
     function showToast(msg) {
       const box = document.getElementById("toastBox");
       if (!box) return;
       box.textContent = msg;
       box.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => box.classList.remove("show"), 3200);
+      clearTimeout(box._timer);
+      box._timer = setTimeout(() => box.classList.remove("show"), 3200);
     }
 
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function resolveDriveImageUrl(urlStr) {
-      const clean = String(urlStr || "").trim();
-      if (!clean.startsWith("http://") && !clean.startsWith("https://")) return "";
-      const driveMatch = clean.match(/(?:\/d\/|[?&]id=)([a-zA-Z0-9_-]{15,})/);
-      if (driveMatch && driveMatch[1] && clean.includes("drive.google.com")) {
-        return `https://drive.google.com/thumbnail?id=${driveMatch[1]}&sz=w800`;
-      }
-      return clean;
-    }
-
-    function extractRowPhotoInfo(row) {
-      const photoCols = ["FOTO", "PHOTO", "IMAGE"];
-      for (const col of photoCols) {
-        const key = Object.keys(row).find(k => k.trim().toUpperCase() === col);
-        if (key && row[key]) {
-          const rawUrl = String(row[key]).trim();
-          const imgSrc = resolveDriveImageUrl(rawUrl);
-          if (imgSrc) {
-            return { imgSrc, originalUrl: rawUrl };
-          }
-        }
-      }
-      return null;
-    }
-
-    // =========================================================================
-    // 5. STATUS KONEKSI GOOGLE SHEET / APPS SCRIPT (OTOMATIS ONLINE)
-    // =========================================================================
-    function updateModeBadge(statusOverride) {
+    function updateModeBadge() {
       const badge = document.getElementById("modeBadge");
       if (!badge) return;
-      if (statusOverride === "connecting") {
+      if (isLiveMode) {
         badge.className = "mode-badge badge-live";
-        badge.textContent = "⏳ Menghubungkan...";
-        return;
-      }
-      if (statusOverride === "cache") {
+        badge.textContent = "● Terhubung Online";
+      } else {
         badge.className = "mode-badge badge-demo";
         badge.textContent = "● Offline / Cache Lokal";
-        return;
       }
-      badge.className = "mode-badge badge-live";
-      badge.textContent = "● Terhubung Online";
     }
 
-    // Fallback JSONP apabila fetch() terblokir CORS/redirect di browser atau sandbox
-    function fetchJsonp(url, timeoutMs = 12000) {
-      return new Promise((resolve, reject) => {
-        const cbName = "korpasgat_cb_" + Date.now() + "_" + Math.floor(Math.random() * 1e5);
-        const sep = url.includes("?") ? "&" : "?";
-        const script = document.createElement("script");
-        const timer = setTimeout(() => {
-          cleanup();
-          reject(new Error("Waktu koneksi JSONP habis"));
-        }, timeoutMs);
-
-        function cleanup() {
-          clearTimeout(timer);
-          if (script.parentNode) script.parentNode.removeChild(script);
-          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
-        }
-
-        window[cbName] = (data) => {
-          cleanup();
-          resolve(data);
-        };
-        script.src = `${url}${sep}callback=${cbName}&_t=${Date.now()}`;
-        script.onerror = () => {
-          cleanup();
-          reject(new Error("Gagal memuat JSONP"));
-        };
-        document.body.appendChild(script);
-      });
-    }
-
-    // =========================================================================
-    // 6. NAVIGASI KATEGORI & SUB-TAB
-    // =========================================================================
     function selectCategory(catKey, btnEl) {
       currentCategory = catKey;
       document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
       if (btnEl) btnEl.classList.add("active");
-      currentTab = CATEGORY_TABS[catKey][0];
+
+      const tabs = CATEGORY_TABS[catKey] || ["NOMINATIF"];
+      currentTab = tabs[0];
+      selectedUnitFilter = "";
       renderSubtabs();
       loadTabData();
     }
 
     function renderSubtabs() {
       const container = document.getElementById("subtabContainer");
-      if (!container) return;
+      const tabs = CATEGORY_TABS[currentCategory] || [];
       container.innerHTML = "";
-      (CATEGORY_TABS[currentCategory] || []).forEach(tabName => {
+
+      tabs.forEach(tabName => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "subtab-pill" + (tabName === currentTab ? " active" : "");
@@ -1152,349 +1254,374 @@
         };
         container.appendChild(btn);
       });
-      const activeText = document.getElementById("activeTabText");
-      if (activeText) activeText.textContent = currentTab;
-      updateUnitFilterVisibility();
-    }
 
-    function updateUnitFilterVisibility() {
-      const box = document.getElementById("unitFilterBox");
-      if (box) {
-        if (isUnitRielTab(currentTab)) {
-          box.classList.remove("hidden");
-        } else {
-          box.classList.add("hidden");
-          selectedUnitFilter = "";
-        }
-      }
-      const kaporBox = document.getElementById("kaporExportBox");
-      if (kaporBox) {
-        if (currentTab === "UKURAN KAPOR STAFLOG") {
-          kaporBox.classList.remove("hidden");
-        } else {
-          kaporBox.classList.add("hidden");
-        }
-      }
-      const pejabatBox = document.getElementById("pejabatActionBox");
-      if (pejabatBox) {
-        if (currentTab === "NAMA PEJABAT") {
-          pejabatBox.classList.remove("hidden");
-        } else {
-          pejabatBox.classList.add("hidden");
-        }
-      }
-      const arsipBox = document.getElementById("arsipActionBox");
-      if (arsipBox) {
-        if (currentTab === "ARSIP") {
-          arsipBox.classList.remove("hidden");
-        } else {
-          arsipBox.classList.add("hidden");
-        }
-      }
+      document.getElementById("activeTabText").textContent = currentTab;
+      document.getElementById("kaporExportBox")?.classList.toggle("hidden", currentTab !== "UKURAN KAPOR STAFLOG");
+      document.getElementById("pejabatActionBox")?.classList.toggle("hidden", currentTab !== "NAMA PEJABAT");
+      document.getElementById("arsipActionBox")?.classList.toggle("hidden", currentTab !== "ARSIP");
     }
 
     // =========================================================================
-    // 7. IKON WHATSAPP, LINK TELEPON & PEMUATAN DATA ONLINE (APPS SCRIPT / GVIZ / CACHE)
+    // 3. PENGAMBILAN DATA ONLINE (APPS SCRIPT + GOOGLE VIZ FALLBACK)
     // =========================================================================
-    const WA_SVG_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg>`;
+    function fetchJsonp(url, timeoutMs = 15000) {
+      return new Promise((resolve, reject) => {
+        const cbName = "cb_slog_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const script = document.createElement("script");
+        let done = false;
 
-    function buildWaLink(phoneStr) {
-      if (!phoneStr) return "";
-      let digits = String(phoneStr).replace(/\D/g, "");
-      if (digits.length < 7) return "";
-      if (digits.startsWith("0")) {
-        digits = "62" + digits.slice(1);
-      } else if (!digits.startsWith("62")) {
-        digits = "62" + digits;
-      }
-      return `https://wa.me/${digits}`;
-    }
+        const timer = setTimeout(() => {
+          if (done) return;
+          done = true;
+          delete window[cbName];
+          script.remove();
+          reject(new Error("JSONP timeout"));
+        }, timeoutMs);
 
-    function populateUnitDropdown(rows) {
-      const selectEl = document.getElementById("unitSelect");
-      if (!selectEl) return;
+        window[cbName] = (data) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          delete window[cbName];
+          script.remove();
+          resolve(data);
+        };
 
-      if (!isUnitRielTab(currentTab)) {
-        selectEl.innerHTML = `<option value="">-- Semua Satuan (Tampilkan Semua Barang) --</option>`;
-        return;
-      }
-
-      const unitSet = new Set();
-      (rows || []).forEach(r => {
-        Object.entries(r).forEach(([k, v]) => {
-          const upper = k.trim().toUpperCase();
-          if (!RIEL_BASE_COLS.has(upper) && !upper.startsWith("KOLOM_") && hasPositiveStock(v)) {
-            unitSet.add(k.trim());
-          }
-        });
-      });
-
-      const prevValue = selectedUnitFilter;
-      selectEl.innerHTML = `<option value="">-- Semua Satuan (Tampilkan Semua Barang) --</option>`;
-      Array.from(unitSet).forEach(unitName => {
-        const opt = document.createElement("option");
-        opt.value = unitName;
-        opt.textContent = unitName;
-        selectEl.appendChild(opt);
-      });
-
-      if (prevValue && unitSet.has(prevValue)) {
-        selectEl.value = prevValue;
-      } else {
-        selectedUnitFilter = "";
-        selectEl.value = "";
-      }
-    }
-
-    function handleUnitFilterChange() {
-      const selectEl = document.getElementById("unitSelect");
-      selectedUnitFilter = selectEl ? selectEl.value : "";
-      const q = document.getElementById("searchInput").value.trim();
-      document.getElementById("clearSearchBtn").classList.toggle("hidden", q === "" && selectedUnitFilter === "");
-      visibleLimit = 100;
-      filterAndRender(currentRowsCache, q);
-    }
-
-    async function loadFromGoogleViz(sheetId, tabName) {
-      const gvizUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(tabName)}`;
-      const res = await fetch(gvizUrl);
-      if (!res.ok) throw new Error("GViz HTTP " + res.status);
-      const text = await res.text();
-      const jsonStr = text.substring(text.indexOf("{"), text.lastIndexOf("}") + 1);
-      const parsed = JSON.parse(jsonStr);
-      const cols = (parsed.table && parsed.table.cols) ? parsed.table.cols : [];
-      const tableRows = (parsed.table && parsed.table.rows) ? parsed.table.rows : [];
-      return tableRows.map(r => {
-        const obj = {};
-        cols.forEach((c, i) => {
-          const label = (c.label || c.id || ("KOLOM_" + (i + 1))).trim();
-          const cell = r.c && r.c[i];
-          obj[label] = cell ? (cell.f !== undefined && cell.f !== null ? String(cell.f) : (cell.v !== null && cell.v !== undefined ? String(cell.v) : "")) : "";
-        });
-        return obj;
+        const sep = url.includes("?") ? "&" : "?";
+        script.src = `${url}${sep}callback=${cbName}`;
+        script.onerror = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          delete window[cbName];
+          script.remove();
+          reject(new Error("JSONP script error"));
+        };
+        document.head.appendChild(script);
       });
     }
 
-    async function fetchAppsScriptFast(reqUrl) {
-      const tryFetch = async () => {
+    function getSheetNameCandidates(tabName) {
+      const map = {
+        "MASTER RANMOR": ["MASTER RANMOR", "RANMOR KORPASGAT", "RANMOR", "DATA RANMOR KORPASGAT"],
+        "RANSUS": ["RANSUS", "RANSUS KORPASGAT", "DATA RANSUS KORPASGAT"],
+        "CEKLIST RANSUS": ["CEKLIST RANSUS", "CHECKLIST RANSUS", "CEKLIS RANSUS"],
+        "SENMU RIEL": ["SENMU RIEL", "SENJATA & MUNISI RIEL", "SENJATA RIEL"],
+        "SENMU TOTAL": ["SENMU TOTAL", "SENJATA & MUNISI TOTAL", "SENJATA TOTAL"],
+        "ALPALSUS RIEL": ["ALPALSUS RIEL", "ALPALSUS"],
+        "ALPALSUS TOTAL": ["ALPALSUS TOTAL"]
+      };
+      return map[tabName] || [tabName];
+    }
+
+    async function fetchAppsScriptSingleName(sheetName, query) {
+      const baseUrl = DEFAULT_APPS_SCRIPT_URL;
+      const reqUrl = `${baseUrl}?sheet=${encodeURIComponent(sheetName)}&q=${encodeURIComponent(query || "")}`;
+
+      const fetchAttempt = (async () => {
         const controller = new AbortController();
-        const tid = setTimeout(() => controller.abort(), 11000);
+        const t = setTimeout(() => controller.abort(), 18000);
         try {
           const res = await fetch(reqUrl, { redirect: "follow", signal: controller.signal });
-          clearTimeout(tid);
-          if (!res.ok) throw new Error("HTTP " + res.status);
           const data = await res.json();
-          if (data && data.status === "ok" && Array.isArray(data.rows)) return data.rows;
-          throw new Error("Respons Apps Script tidak valid");
-        } catch (e) {
-          clearTimeout(tid);
-          throw e;
+          if (data && data.status === "ok" && Array.isArray(data.rows)) {
+            return data.rows;
+          }
+          throw new Error(data?.message || "Invalid response");
+        } finally {
+          clearTimeout(t);
         }
-      };
+      })();
 
-      const tryJsonp = async () => {
-        const jsonpData = await fetchJsonp(reqUrl, 12000);
-        if (jsonpData && jsonpData.status === "ok" && Array.isArray(jsonpData.rows)) return jsonpData.rows;
-        throw new Error("Respons JSONP tidak valid");
-      };
+      const jsonpAttempt = (async () => {
+        const data = await fetchJsonp(reqUrl, 18000);
+        if (data && data.status === "ok" && Array.isArray(data.rows)) {
+          return data.rows;
+        }
+        throw new Error(data?.message || "Invalid JSONP response");
+      })();
 
-      // Jalankan fetch & JSONP secara paralel agar langsung terhubung tanpa menunggu timeout berantai
-      if (typeof Promise.any === "function") {
-        return await Promise.any([tryFetch(), tryJsonp()]);
-      }
-      try {
-        return await tryFetch();
-      } catch (_) {
-        return await tryJsonp();
-      }
+      return Promise.any([fetchAttempt, jsonpAttempt]);
     }
 
-    async function loadTabData(retryCount = 0) {
+    async function loadFromGoogleViz(sheetId, sheetName) {
+      const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheetName)}`;
+      const res = await fetch(url);
+      const rawText = await res.text();
+      const jsonMatch = rawText.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);/);
+      if (!jsonMatch) throw new Error("Format GViz tidak valid");
+
+      const parsed = JSON.parse(jsonMatch[1]);
+      const table = parsed.table;
+      const cols = (table.cols || []).map((c, idx) => (c.label || c.id || `KOLOM_${idx + 1}`).trim());
+      const rows = (table.rows || []).map(r => {
+        const obj = {};
+        cols.forEach((colName, idx) => {
+          const cell = r.c ? r.c[idx] : null;
+          obj[colName] = cell && (cell.f !== undefined && cell.f !== null ? cell.f : cell.v !== undefined && cell.v !== null ? cell.v : "");
+        });
+        return obj;
+      }).filter(obj => Object.values(obj).some(v => String(v).trim() !== ""));
+
+      return rows;
+    }
+
+    async function loadTabData() {
       const container = document.getElementById("cardsContainer");
-      const q = document.getElementById("searchInput").value.trim();
-      const cacheKey = `korpasgat_cache_${currentTab}`;
+      const query = document.getElementById("searchInput").value.trim();
       visibleLimit = 100;
-      updateModeBadge("connecting");
 
-      container.innerHTML = `
-        <div class="result-card">
-          <div class="result-card-title">⏳ Memuat Data ${escapeHtml(currentTab)}...</div>
-          <div class="data-value text-[#94a3b8]">Sedang mengambil data terbaru dari Google Sheet secara online...</div>
-        </div>
-      `;
-
-      const targetScriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:"))
-        ? savedEndpoint
-        : DEFAULT_APPS_SCRIPT_URL;
-      const reqUrl = `${targetScriptUrl}?sheet=${encodeURIComponent(currentTab)}&q=${encodeURIComponent(q)}`;
-
+      // Tampilkan cache lokal terlebih dahulu jika ada agar layar langsung responsif
+      let cachedRows = null;
       try {
-        let rows = null;
-        try {
-          rows = await fetchAppsScriptFast(reqUrl);
-        } catch (_) {
-          rows = await loadFromGoogleViz(DEFAULT_SHEET_ID, currentTab);
+        const rawCache = localStorage.getItem("korpasgat_cache_" + currentTab);
+        if (rawCache) {
+          cachedRows = JSON.parse(rawCache);
         }
+      } catch (_) {}
 
-        currentRowsCache = rows || [];
+      if (cachedRows && Array.isArray(cachedRows) && cachedRows.length > 0) {
+        currentRowsCache = cachedRows;
+        populateUnitDropdown(currentRowsCache);
+        filterAndRender(currentRowsCache, query);
+      } else {
+        container.innerHTML = `
+          <div class="result-card">
+            <div class="result-card-title">⏳ Memuat Data ${escapeHtml(currentTab)}...</div>
+            <div class="data-value text-[#94a3b8]">Mengambil data terbaru dari server Google Sheet...</div>
+          </div>
+        `;
+      }
+
+      const candidates = getSheetNameCandidates(currentTab);
+      let loadedRows = null;
+
+      for (const candName of candidates) {
         try {
-          localStorage.setItem(cacheKey, JSON.stringify(currentRowsCache));
+          loadedRows = await fetchAppsScriptSingleName(candName, "");
+          if (loadedRows && loadedRows.length >= 0) break;
         } catch (_) {}
+      }
 
+      if (!loadedRows) {
+        for (const candName of candidates) {
+          try {
+            loadedRows = await loadFromGoogleViz(DEFAULT_SHEET_ID, candName);
+            if (loadedRows && loadedRows.length > 0) break;
+          } catch (_) {}
+        }
+      }
+
+      if (loadedRows) {
         isLiveMode = true;
         updateModeBadge();
-        populateUnitDropdown(currentRowsCache);
-        filterAndRender(currentRowsCache, q);
-      } catch (err) {
-        // Coba ulang otomatis 1x jika cold-start Apps Script baru bangun
-        if (retryCount < 1) {
-          setTimeout(() => loadTabData(retryCount + 1), 1200);
-          return;
-        }
-
-        let fallbackRows = null;
+        currentRowsCache = loadedRows;
         try {
-          const cachedStr = localStorage.getItem(cacheKey);
-          if (cachedStr) fallbackRows = JSON.parse(cachedStr);
+          localStorage.setItem("korpasgat_cache_" + currentTab, JSON.stringify(loadedRows));
         } catch (_) {}
-
-        if (fallbackRows && Array.isArray(fallbackRows) && fallbackRows.length > 0) {
-          currentRowsCache = fallbackRows;
-          updateModeBadge("cache");
-        } else {
-          currentRowsCache = DEMO_DATA[currentTab] || [];
-          updateModeBadge("cache");
-        }
-
         populateUnitDropdown(currentRowsCache);
-        filterAndRender(currentRowsCache, q);
+        filterAndRender(currentRowsCache, query);
+      } else {
+        isLiveMode = false;
+        updateModeBadge();
+        if (!cachedRows || cachedRows.length === 0) {
+          currentRowsCache = DEMO_DATA[currentTab] || [];
+          populateUnitDropdown(currentRowsCache);
+          filterAndRender(currentRowsCache, query);
+        }
       }
     }
 
     // =========================================================================
-    // 8. PENCARIAN INSTAN & RENDER DAFTAR TABEL KLIK-RINCIAN (MASTER-DETAIL)
+    // 4. PENCARIAN, FILTER SATUAN & NORMALISASI KOLOM
     // =========================================================================
     function handleSearchInput() {
       const q = document.getElementById("searchInput").value.trim();
-      document.getElementById("clearSearchBtn").classList.toggle("hidden", q === "" && selectedUnitFilter === "");
+      document.getElementById("clearSearchBtn")?.classList.toggle("hidden", q === "");
       visibleLimit = 100;
       filterAndRender(currentRowsCache, q);
     }
 
     function executeSearch() {
-      if (isLiveMode && savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) {
-        loadTabData();
-      } else {
-        handleSearchInput();
-      }
+      handleSearchInput();
     }
 
     function clearSearch() {
-      document.getElementById("searchInput").value = "";
-      selectedUnitFilter = "";
-      const selectEl = document.getElementById("unitSelect");
-      if (selectEl) selectEl.value = "";
-      document.getElementById("clearSearchBtn").classList.add("hidden");
+      const input = document.getElementById("searchInput");
+      if (input) input.value = "";
+      document.getElementById("clearSearchBtn")?.classList.add("hidden");
       visibleLimit = 100;
-      if (isLiveMode && savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) {
-        loadTabData();
-      } else {
-        filterAndRender(currentRowsCache, "");
-      }
+      filterAndRender(currentRowsCache, "");
     }
 
     function loadMoreRows() {
       visibleLimit += 150;
-      const q = document.getElementById("searchInput").value.trim();
-      filterAndRender(currentRowsCache, q);
+      renderTableRows(currentFilteredRows);
     }
 
     function filterAndRender(rows, query) {
       const q = (query || "").toLowerCase().trim();
-      let filtered = rows;
+      const rowUnitKey = isUnitRielTab(currentTab) ? findRowUnitColumnKey(rows) : "";
 
-      if (isUnitRielTab(currentTab) && selectedUnitFilter) {
-        filtered = filtered.filter(row => hasPositiveStock(row[selectedUnitFilter]));
-      }
+      const filtered = (rows || []).filter(row => {
+        if (isUnitRielTab(currentTab) && selectedUnitFilter) {
+          if (rowUnitKey) {
+            const rowUnitVal = String(row[rowUnitKey] || "").trim();
+            if (rowUnitVal.toLowerCase() !== selectedUnitFilter.toLowerCase()) return false;
+          } else {
+            if (!hasPositiveStock(row[selectedUnitFilter])) return false;
+          }
+        }
 
-      if (q) {
-        filtered = filtered.filter(row => {
-          const normalized = normalizeRowFields(row);
-          return Object.values(normalized).some(val => String(val).toLowerCase().includes(q));
-        });
-      }
-
-      const countEl = document.getElementById("resultCountText");
-      if (countEl) {
-        const shown = Math.min(filtered.length, visibleLimit);
-        const unitNote = selectedUnitFilter ? ` • Satuan ${selectedUnitFilter}` : "";
-        const itemUnitLabel = (
-          currentTab === "NOMINATIF" ||
-          currentTab === "NAMA PEJABAT" ||
-          currentTab === "BATA LOG SAT" ||
-          currentTab === "UKURAN KAPOR STAFLOG"
-        ) ? "personel" : "barang";
-        countEl.textContent = filtered.length > shown
-          ? `Tampil ${shown} dari ${filtered.length} ${itemUnitLabel}${unitNote}`
-          : `${filtered.length} ${itemUnitLabel}${unitNote}`;
-      }
+        if (!q) return true;
+        return Object.values(row).some(v =>
+          v !== null && v !== undefined && String(v).toLowerCase().includes(q)
+        );
+      });
 
       currentFilteredRows = filtered;
+      const countEl = document.getElementById("resultCountText");
+      if (countEl) {
+        countEl.textContent = `${filtered.length} data tampil`;
+      }
       renderTableRows(filtered);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    const WA_SVG_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.07 0C5.49 0 .16 5.33.16 11.9c0 2.1.55 4.15 1.59 5.95L0 24l6.33-1.66a11.86 11.86 0 0 0 5.74 1.46h.01c6.58 0 11.91-5.33 11.91-11.9 0-3.18-1.24-6.17-3.47-8.42zM12.08 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.89 7c0 5.45-4.44 9.89-9.88 9.89zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/></svg>`;
+
+    function buildWaLink(rawPhone) {
+      if (!rawPhone) return "";
+      let digits = String(rawPhone).replace(/\D/g, "");
+      if (digits.length < 7) return "";
+      if (digits.startsWith("0")) digits = "62" + digits.slice(1);
+      else if (!digits.startsWith("62")) digits = "62" + digits;
+      return `https://wa.me/${digits}`;
+    }
+
+    function extractRowPhotoInfo(row) {
+      const photoKeys = ["FOTO", "PHOTO", "IMAGE", "GAMBAR"];
+      for (const key of Object.keys(row)) {
+        if (photoKeys.includes(key.trim().toUpperCase())) {
+          const rawVal = String(row[key] || "").trim();
+          if (!rawVal || rawVal === "-") continue;
+          const driveMatch = rawVal.match(/(?:\/d\/|[?&]id=)([a-zA-Z0-9_-]{15,})/);
+          if (driveMatch && driveMatch[1]) {
+            return { imgSrc: `https://drive.google.com/thumbnail?id=${driveMatch[1]}&sz=w400` };
+          }
+          if (rawVal.startsWith("http://") || rawVal.startsWith("https://") || rawVal.startsWith("data:image/")) {
+            return { imgSrc: rawVal };
+          }
+        }
+      }
+      return null;
     }
 
     function calculateAgeFromDob(dobStr) {
       if (!dobStr) return "-";
       const clean = String(dobStr).trim();
-      const match = clean.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
-      if (!match) return "-";
-
-      const day = parseInt(match[1], 10);
-      const month = parseInt(match[2], 10) - 1;
-      let year = parseInt(match[3], 10);
-      if (year < 100) {
-        year += year >= 40 ? 1900 : 2000;
+      const parts = clean.split(/[-/.]/);
+      if (parts.length !== 3) return "-";
+      let day, month, year;
+      if (parts[0].length === 4) {
+        year = parseInt(parts[0], 10);
+        month = parseInt(parts[1], 10) - 1;
+        day = parseInt(parts[2], 10);
+      } else {
+        day = parseInt(parts[0], 10);
+        month = parseInt(parts[1], 10) - 1;
+        year = parseInt(parts[2], 10);
       }
-
-      const birthDate = new Date(year, month, day);
-      if (isNaN(birthDate.getTime())) return "-";
-
+      if (isNaN(day) || isNaN(month) || isNaN(year) || year < 1900) return "-";
+      const birth = new Date(year, month, day);
       const today = new Date();
-      let age = today.getFullYear() - birthDate.getFullYear();
-      const mDiff = today.getMonth() - birthDate.getMonth();
-      if (mDiff < 0 || (mDiff === 0 && today.getDate() < birthDate.getDate())) {
+      let age = today.getFullYear() - birth.getFullYear();
+      const mDiff = today.getMonth() - birth.getMonth();
+      if (mDiff < 0 || (mDiff === 0 && today.getDate() < birth.getDate())) {
         age--;
       }
       return age >= 0 && age <= 120 ? `${age} Tahun` : "-";
     }
 
     function normalizeRowFields(row) {
-      if (currentTab === "BATA LOG SAT" || currentTab === "UKURAN KAPOR STAFLOG" || currentTab === "ARSIP") {
+      if (!row || typeof row !== "object") return {};
+
+      if (currentTab === "SENMU RIEL" || currentTab === "ALPALSUS RIEL") {
+        if (selectedUnitFilter) {
+          const entries = Object.entries(row);
+          const nameKeys = ["NAMA BARANG", "NAMA ALPALSUS", "NAMA MATERIIL", "BARANG", "JENIS", "MEREK", "TYPE", "TIPE"];
+          let foundName = "";
+          for (const nKey of nameKeys) {
+            const hit = entries.find(([k, v]) => k.trim().toUpperCase() === nKey && v !== null && v !== undefined && String(v).trim() !== "" && String(v).trim() !== "-");
+            if (hit) {
+              foundName = String(hit[1]).trim();
+              break;
+            }
+          }
+          if (!foundName) foundName = "-";
+
+          // Ambil satuan jumlah (Pck, Btr, Ea, Unit, Set, Buah, dll.) dari kolom SAT / SATUAN / SAT BRG di Sheet
+          const unitMeasureKeys = ["SAT", "SATUAN", "SAT BRG", "SATUAN BARANG", "UOM", "SAT JML", "SATUAN JUMLAH"];
+          let measureUnit = "";
+          for (const uKey of unitMeasureKeys) {
+            const uHit = entries.find(([k, v]) => k.trim().toUpperCase() === uKey && v !== null && v !== undefined && String(v).trim() !== "" && String(v).trim() !== "-");
+            if (uHit) {
+              measureUnit = String(uHit[1]).trim();
+              break;
+            }
+          }
+          if (!measureUnit) {
+            const fallbackMeasureHit = entries.find(([k, v]) => {
+              const up = k.trim().toUpperCase();
+              if (up === selectedUnitFilter.trim().toUpperCase()) return false;
+              return isMeasureUnitColumn(k, currentRowsCache) && v !== null && v !== undefined && String(v).trim() !== "" && String(v).trim() !== "-";
+            });
+            if (fallbackMeasureHit) {
+              measureUnit = String(fallbackMeasureHit[1]).trim();
+            }
+          }
+
+          const unitQtyRaw = row[selectedUnitFilter];
+          const unitQtyBase = (unitQtyRaw !== null && unitQtyRaw !== undefined && String(unitQtyRaw).trim() !== "")
+            ? String(unitQtyRaw).trim()
+            : "-";
+          const unitQtyWithMeasure = (unitQtyBase !== "-" && measureUnit)
+            ? `${unitQtyBase} ${measureUnit}`
+            : unitQtyBase;
+
+          return {
+            "NAMA BARANG": foundName,
+            "JUMLAH": unitQtyWithMeasure
+          };
+        }
+
         const cleaned = {};
         Object.entries(row).forEach(([k, v]) => {
           const upperKey = k.trim().toUpperCase();
-          if (upperKey.startsWith("KOLOM_") || upperKey === "HEADER") return;
-          if (currentTab === "ARSIP" && upperKey.startsWith("_")) return;
+          if (!upperKey || upperKey.startsWith("KOLOM_") || upperKey === "HEADER") return;
           const valStr = v !== null && v !== undefined ? String(v).trim() : "";
           if (!valStr || valStr === "-") return;
-          cleaned[k] = valStr;
+          cleaned[k.trim()] = valStr;
         });
         return cleaned;
       }
 
-      if (isUnitRielTab(currentTab)) {
+      if (isRanmorUnitTab(currentTab)) {
         const cleaned = {};
         Object.entries(row).forEach(([k, v]) => {
           const upperKey = k.trim().toUpperCase();
-          if (RIEL_BASE_COLS.has(upperKey)) {
-            if (selectedUnitFilter && (upperKey === "JML" || upperKey === "JUMLAH")) return;
-            const valStr = (v !== null && v !== undefined && String(v).trim() !== "") ? String(v).trim() : "-";
-            if (upperKey === "KET" && valStr === "-") return;
-            cleaned[k] = valStr;
-          } else if (!upperKey.startsWith("KOLOM_") && hasPositiveStock(v)) {
-            if (selectedUnitFilter && k.trim() !== selectedUnitFilter) return;
-            cleaned[k] = String(v).trim();
-          }
+          if (!upperKey || upperKey.startsWith("KOLOM_") || upperKey === "HEADER") return;
+          const valStr = v !== null && v !== undefined ? String(v).trim() : "";
+          if (!valStr || valStr === "-") return;
+          cleaned[k.trim()] = valStr;
         });
         return cleaned;
       }
@@ -1549,7 +1676,7 @@
       const titleText = titleKey ? String(row[titleKey]).trim() : `${currentTab} #${idx + 1}`;
 
       const subPriority = isUnitRielTab(currentTab) && selectedUnitFilter
-        ? [selectedUnitFilter, "KAL", "JML", "KODE", "SAT", "SATUAN"]
+        ? ["JUMLAH", selectedUnitFilter]
         : [
             "NAMA SATUAN", "PANGKAT", "NRP", "USIA", "JABATAN", "NO PLAT BARU", "NO REG",
             "KODE", "KAL", "AKHIR", "JML", "DARI", "TGL SURAT", "TGL",
@@ -1600,10 +1727,14 @@
       const wrapper = document.createElement("div");
       wrapper.className = "table-list-wrapper";
 
+      const isCompactUnitMatrixMode = (currentTab === "SENMU RIEL" || currentTab === "ALPALSUS RIEL") && Boolean(selectedUnitFilter);
+
       wrapper.innerHTML = `
         <div class="table-list-header">
-          <span>DAFTAR DATA (${escapeHtml(currentTab)})</span>
-          <span class="text-xs bg-white/15 px-2.5 py-1 rounded-full">Ketuk Baris = Rincian</span>
+          <span>DAFTAR DATA (${escapeHtml(currentTab)}${isCompactUnitMatrixMode ? " — " + escapeHtml(selectedUnitFilter) : ""})</span>
+          ${isCompactUnitMatrixMode
+            ? `<span class="text-xs bg-white/15 px-2.5 py-1 rounded-full">Nama Barang &amp; Jumlah</span>`
+            : `<span class="text-xs bg-white/15 px-2.5 py-1 rounded-full">Ketuk Baris = Rincian</span>`}
         </div>
         <div id="tableRowsBody"></div>
       `;
@@ -1621,6 +1752,26 @@
         const rowNumber = (row["NO"] && String(row["NO"]).trim() !== "") ? String(row["NO"]).trim() : String(idx + 1);
         const photoInfo = extractRowPhotoInfo(row);
         const arsipAsset = currentTab === "ARSIP" ? extractArsipFileAsset(rawRow, row) : null;
+
+        // Mode ringkas sejajar mendatar (Nama Barang di kiri, Jumlah + Satuan di kanan) tanpa panel rincian dropdown
+        if (isCompactUnitMatrixMode) {
+          const itemEl = document.createElement("div");
+          itemEl.className = "table-row-item";
+          const qtyDisplay = row["JUMLAH"] || "-";
+          itemEl.innerHTML = `
+            <div class="table-row-summary !cursor-default">
+              <div class="flex items-center gap-3 min-w-0 flex-1">
+                <span class="row-number-badge">${escapeHtml(rowNumber)}</span>
+                <div class="row-main-title min-w-0 flex-1">${escapeHtml(titleText)}</div>
+              </div>
+              <span class="flex-shrink-0 px-3.5 py-1.5 rounded-xl bg-[#162d4d] border border-[#38bdf8]/40 text-[#7dd3fc] font-extrabold text-right" style="font-size: calc(17px * var(--font-scale));">
+                ${escapeHtml(qtyDisplay)}
+              </span>
+            </div>
+          `;
+          bodyEl.appendChild(itemEl);
+          return;
+        }
 
         const detailRowsHtml = allEntries
           .filter(([k]) => {
@@ -1772,7 +1923,7 @@
           <button type="button" class="table-row-summary" aria-expanded="false">
             <div class="flex items-center gap-3 min-w-0">
               ${currentTab === "ARSIP"
-                ? arsipThumbHtml
+                ? `<span class="row-number-badge">${escapeHtml(rowNumber)}</span>${arsipThumbHtml}`
                 : currentTab === "BATA LOG SAT"
                   ? `<span class="row-number-badge">${escapeHtml(rowNumber)}</span>${bataThumbHtml}`
                   : `<span class="row-number-badge">${escapeHtml(rowNumber)}</span>`}
