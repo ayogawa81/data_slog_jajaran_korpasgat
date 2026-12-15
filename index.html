@@ -942,14 +942,14 @@
     // 1. KONFIGURASI DEFAULT & DATA DEMO LENGKAP (SIAP PAKAI TANPA SERVER)
     // =========================================================================
     const DEFAULT_SHEET_ID = "1zY-qB8sP716k3N7X-d_p_c6jE9B_f7N6a-sZ_G8v2M";
-    const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxWB_Q_MEUiBvoLx8-dKAUDBb952UqAZ3lh-QbYZP7mlIOkUdNQ3ieL8s9LMnC3al95Uw/exec";
+    const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby86Y_khuLralWY5MB8DNFhwOTUT51si_XxbCS2qH_SmdXDa5KYfK2H8WMyp5lo-K9s2A/exec";
 
     const CATEGORY_TABS = {
       PERSONEL: ["NOMINATIF", "NAMA PEJABAT"],
       ALPALSUS: ["ALPALSUS RIEL", "MATSUS PERALATAN", "REKAP MATSUS"],
       SENJATA: ["SENMU RIEL", "SENJATA PERALATAN", "SENMU GUDANG"],
       RANMOR: ["RANMOR KORPASGAT", "RANSUS KORPASGAT"],
-      LOGISTIK: ["BATA LOG SAT", "UKURAN KAPOR STAFLOG", "REKAP TANAH & BANGUNAN"],
+      LOGISTIK: ["BATA LOG SAT", "UKURAN KAPOR STAFLOG"],
       ARSIP: ["ARSIP", "HOT NEWS"]
     };
 
@@ -991,7 +991,6 @@
       "RANSUS KORPASGAT": [],
       "BATA LOG SAT": [],
       "UKURAN KAPOR STAFLOG": [],
-      "REKAP TANAH & BANGUNAN": [],
       "ARSIP": [],
       "HOT NEWS": []
     };
@@ -1479,35 +1478,40 @@
 
       if (currentTab !== "NOMINATIF") return row;
 
-      const allowedOrder = [
-        "NAMA",
-        "PANGKAT",
-        "NRP",
-        "TEMPAT LAHIR",
-        "TANGGAL LAHIR",
-        "USIA",
-        "JABATAN",
-        "TMT MASUK",
-        "TMT PISAH",
-        "CATATAN"
-      ];
+      const entries = Object.entries(row);
+      const dobEntry = entries.find(([k]) => k.trim().toUpperCase() === "TANGGAL LAHIR");
+      const existingUsia = entries.find(([k]) => k.trim().toUpperCase() === "USIA");
+      const rawUsia = existingUsia && existingUsia[1] ? String(existingUsia[1]).trim() : "";
+      const computedUsia = (rawUsia && rawUsia !== "-")
+        ? rawUsia
+        : calculateAgeFromDob(dobEntry ? dobEntry[1] : "");
 
       const normalized = {};
-      const entries = Object.entries(row);
+      let hasInsertedUsia = false;
 
-      for (const colName of allowedOrder) {
-        if (colName === "USIA") {
-          const dobEntry = entries.find(([k]) => k.trim().toUpperCase() === "TANGGAL LAHIR");
-          const existingUsia = entries.find(([k]) => k.trim().toUpperCase() === "USIA");
-          const rawUsia = existingUsia && existingUsia[1] ? String(existingUsia[1]).trim() : "";
-          normalized["USIA"] = (rawUsia && rawUsia !== "-")
-            ? rawUsia
-            : calculateAgeFromDob(dobEntry ? dobEntry[1] : "");
-          continue;
+      // Iterasi seluruh kolom dari Google Sheet secara dinamis agar kolom baru setelah PANGKAT ikut tampil
+      entries.forEach(([k, v]) => {
+        const upperKey = k.trim().toUpperCase();
+        if (!upperKey || upperKey.startsWith("KOLOM_") || upperKey === "HEADER") return;
+
+        if (upperKey === "USIA") {
+          normalized["USIA"] = computedUsia;
+          hasInsertedUsia = true;
+          return;
         }
 
-        const found = entries.find(([k]) => k.trim().toUpperCase() === colName);
-        normalized[colName] = found ? found[1] : "-";
+        const valStr = (v !== null && v !== undefined && String(v).trim() !== "") ? String(v).trim() : "-";
+        normalized[k.trim()] = valStr;
+
+        // Sisipkan USIA otomatis tepat setelah TANGGAL LAHIR jika belum ada kolom USIA di Sheet
+        if (upperKey === "TANGGAL LAHIR" && !hasInsertedUsia && !entries.some(([ek]) => ek.trim().toUpperCase() === "USIA")) {
+          normalized["USIA"] = computedUsia;
+          hasInsertedUsia = true;
+        }
+      });
+
+      if (!hasInsertedUsia && computedUsia !== "-") {
+        normalized["USIA"] = computedUsia;
       }
 
       return normalized;
@@ -1595,153 +1599,185 @@
         const photoInfo = extractRowPhotoInfo(row);
         const arsipAsset = currentTab === "ARSIP" ? extractArsipFileAsset(rawRow, row) : null;
 
-        let detailFieldsHtml = "";
-        let linkUrl = "";
-        let waPhoneLink = "";
-        let waPhoneLabel = "";
+        const detailRowsHtml = allEntries
+          .filter(([k]) => {
+            if (currentTab === "ARSIP") {
+              const upperK = k.trim().toUpperCase();
+              const rawV = String(row[k] || "").trim();
+              if (upperK.startsWith("DOKUMEN") || upperK.startsWith("KOLOM_") || rawV.startsWith("ARSIP_FILES_/") || rawV.startsWith("http") || rawV.startsWith("data:")) {
+                return false;
+              }
+            }
+            return true;
+          })
+          .map(([k, v]) => {
+            const valStr = (v !== null && v !== undefined && String(v).trim() !== "") ? String(v).trim() : "-";
+            const isUrl = valStr.startsWith("http://") || valStr.startsWith("https://");
+            const isPhotoField = ["FOTO", "PHOTO", "IMAGE"].includes(k.trim().toUpperCase());
+            const valueHtml = (isUrl && !isPhotoField)
+              ? `<a href="${escapeHtml(valStr)}" target="_blank" rel="noopener noreferrer" class="underline text-[#38bdf8] break-all">📎 Buka Dokumen / Tautan</a>`
+              : escapeHtml(valStr);
+            return `
+              <div class="data-row">
+                <span class="data-label">${escapeHtml(k)}</span>
+                <span class="data-value">${valueHtml}</span>
+              </div>
+            `;
+          }).join("");
 
-        allEntries.forEach(([k, v]) => {
-          const upperKey = k.trim().toUpperCase();
-          const valStr = (v !== null && v !== undefined && String(v).trim() !== "") ? String(v).trim() : "-";
-          if (valStr.startsWith("http://") || valStr.startsWith("https://")) {
-            if (!linkUrl && !["FOTO", "PHOTO", "IMAGE"].includes(upperKey)) linkUrl = valStr;
-          }
-          if (["FOTO", "PHOTO", "IMAGE"].includes(upperKey) && resolveDriveImageUrl(valStr)) {
-            return;
-          }
-          if (currentTab === "ARSIP" && (upperKey.startsWith("DOKUMEN") || upperKey === "LINK" || valStr.includes("ARSIP_FILES_") || valStr.startsWith("http"))) {
-            return;
-          }
-
-          const isPhoneCol = ["NO TELEPON", "NO TELP", "TELEPON", "HP", "NO HP", "WA"].includes(upperKey);
-          const phoneWaUrl = isPhoneCol ? buildWaLink(valStr) : "";
-          if (phoneWaUrl && !waPhoneLink) {
-            waPhoneLink = phoneWaUrl;
-            waPhoneLabel = valStr;
-          }
-
-          const valueMarkup = phoneWaUrl
-            ? `<div class="flex flex-wrap items-center justify-between gap-2 mt-1">
-                 <span class="data-value">${escapeHtml(valStr)}</span>
-                 <a href="${escapeHtml(phoneWaUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#25D366] text-white font-extrabold text-base no-underline shadow-sm hover:bg-[#1ebe5d]" title="Hubungi / Telpon via WhatsApp">
-                   ${WA_SVG_ICON}
-                   <span>Telpon / Chat WA</span>
-                 </a>
-               </div>`
-            : `<span class="data-value">${escapeHtml(valStr)}</span>`;
-
-          detailFieldsHtml += `
-            <div class="data-row">
-              <span class="data-label">${escapeHtml(k)}</span>
-              ${valueMarkup}
-            </div>
-          `;
-        });
-
-        const photoBlockHtml = photoInfo ? `
-          <div class="mb-4 bg-[#0f1e33] border-2 border-[#233b5c] rounded-2xl p-3 text-center">
-            <div class="text-xs font-extrabold uppercase tracking-wider text-[#93c5fd] mb-2">
-              📸 Foto Personel / Dokumentasi
-            </div>
+        const photoPreviewHtml = photoInfo ? `
+          <div class="mb-3 p-3 rounded-xl bg-[#0f1e33] border-2 border-[#233b5c] flex flex-col items-center">
+            <span class="data-label mb-2">📷 FOTO PERSONEL</span>
             <img
               src="${escapeHtml(photoInfo.imgSrc)}"
               alt="Foto ${escapeHtml(titleText)}"
               loading="lazy"
-              onerror="this.onerror=null; this.src='https://placehold.co/320x240/0b2545/ffffff?text=Foto+Drive+Tidak+Publik';"
-              class="mx-auto w-full max-w-[260px] h-auto rounded-xl border-2 border-[#2563eb] shadow-md object-cover bg-[#081220]"
+              class="w-36 h-44 object-cover rounded-xl border-2 border-[#f97316] shadow-sm bg-[#162d4d]"
+              onerror="this.onerror=null;this.src='https://placehold.co/240x300/0f1e33/93c5fd?text=Foto+Tidak+Tersedia';"
             />
-            <div class="mt-2.5">
-              <a href="${escapeHtml(photoInfo.originalUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-[#13253e] border border-[#2563eb] text-sm font-extrabold text-[#93c5fd] no-underline">
-                🔍 Lihat Foto Penuh di Drive
-              </a>
-            </div>
           </div>
         ` : "";
 
-        const arsipThumbBlockHtml = (currentTab === "ARSIP" && arsipAsset) ? `
-          <div class="mb-4 bg-[#0f1e33] border-2 border-[#233b5c] rounded-2xl p-3 text-center">
-            <div class="text-xs font-extrabold uppercase tracking-wider text-[#93c5fd] mb-2">
-              📑 Preview Halaman Pertama Dokumen (Ketuk untuk Perbesar)
-            </div>
-            <button type="button" class="arsip-thumb-trigger w-full border-0 bg-transparent p-0 cursor-pointer block">
-              <img
-                data-arsip-detail-img="${escapeHtml(arsipAsset.cacheKey)}"
-                src="${escapeHtml(arsipAsset.thumbSrc || arsipAsset.fallbackThumb)}"
-                alt="Thumbnail ${escapeHtml(titleText)}"
-                loading="lazy"
-                onerror="this.onerror=null; this.src='${escapeHtml(arsipAsset.fallbackThumb)}';"
-                class="mx-auto w-full max-w-[300px] h-auto max-h-[340px] rounded-xl border-2 border-[#2563eb] shadow-md object-contain bg-[#081220]"
-              />
+        const phoneKey = Object.keys(row).find(k => k.toUpperCase().includes("TELP") || k.toUpperCase().includes("HP") || k.toUpperCase().includes("WA"));
+        const phoneVal = phoneKey ? row[phoneKey] : "";
+        const waUrl = buildWaLink(phoneVal);
+        const cleanDigits = phoneVal ? String(phoneVal).replace(/\D/g, "") : "";
+        const hasPhone = cleanDigits.length >= 7;
+
+        const itemEl = document.createElement("div");
+        itemEl.className = "table-row-item";
+
+        const arsipThumbHtml = arsipAsset ? `
+          <div class="w-14 h-16 rounded-xl border-2 border-[#2563eb] overflow-hidden flex-shrink-0 bg-[#13253e] shadow-xs flex items-center justify-center">
+            <img src="${escapeHtml(arsipAsset.thumbUrl)}" alt="Thumbnail ${escapeHtml(titleText)}" data-arsip-path="${escapeHtml(arsipAsset.rawDocPath || arsipAsset.driveId || "")}" class="arsip-real-thumb w-full h-full object-cover" />
+          </div>
+        ` : "";
+
+        const arsipLargeThumbCardHtml = arsipAsset ? `
+          <div class="mb-3 p-3.5 rounded-2xl bg-[#0f1e33] border-2 border-[#2563eb] flex flex-col items-center">
+            <span class="data-label mb-2 text-center">📄 THUMBNAIL DOKUMEN ARSIP (KETUK UNTUK BUKA PDF VIEWER)</span>
+            <button type="button" class="preview-arsip-thumb-btn relative group rounded-xl overflow-hidden border-2 border-[#f97316] shadow-md bg-[#162d4d] cursor-pointer p-0">
+              <img src="${escapeHtml(arsipAsset.thumbUrl)}" alt="Pratinjau ${escapeHtml(titleText)}" data-arsip-path="${escapeHtml(arsipAsset.rawDocPath || arsipAsset.driveId || "")}" class="arsip-real-thumb w-44 h-56 object-cover block" />
+              <span class="absolute bottom-2 right-2 bg-[#07162b]/90 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg shadow">👁️ PDF</span>
             </button>
           </div>
         ` : "";
 
-        const waLines = filledEntries
-          .filter(([k, v]) => k !== titleKey && !String(v).trim().startsWith("http") && !String(v).trim().startsWith("data:") && !(currentTab === "ARSIP" && (k.trim().toUpperCase().startsWith("DOKUMEN") || String(v).includes("ARSIP_FILES_"))))
-          .map(([k, v]) => `• ${k}: ${String(v).trim()}`);
-        const waHeaderTitle = currentTab === "NOMINATIF" ? "DATA PRIBADI" : `RINCIAN ${currentTab}`;
-        const waText = `*${waHeaderTitle}*\n*${titleText}*\n` + waLines.join("\n");
-        const directWaShareUrl = `https://wa.me/?text=${encodeURIComponent(waText)}`;
+        const actionButtonsHtml = currentTab === "ARSIP"
+          ? `
+            <div class="mt-3 pt-3 border-t-2 border-dashed border-[#28446b] grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button type="button" class="touch-btn btn-forest w-full preview-arsip-btn">
+                👁️ Preview PDF
+              </button>
+              <button type="button" class="touch-btn w-full bg-[#16a34a] hover:bg-[#15803d] text-white border-none shadow-sm wa-arsip-btn">
+                ${WA_SVG_ICON} Kirim File ke WA
+              </button>
+              <button type="button" class="touch-btn btn-orange w-full download-arsip-btn">
+                ⬇️ Download PDF / Asli
+              </button>
+            </div>
+          `
+          : currentTab === "NOMINATIF"
+          ? `
+            <div class="mt-3 pt-3 border-t-2 border-dashed border-[#28446b] flex flex-col gap-2">
+              <a href="${escapeHtml(buildPersonalDataWaUrl(row, titleText))}" target="_blank" rel="noopener noreferrer" class="touch-btn w-full no-underline bg-[#16a34a] hover:bg-[#15803d] text-white border-none shadow-sm">
+                ${WA_SVG_ICON} Kirim Data Pribadi ke WA
+              </a>
+            </div>
+          `
+          : `
+            <div class="mt-3 pt-3 border-t-2 border-dashed border-[#28446b] flex flex-col gap-2">
+              ${currentTab === "UKURAN KAPOR STAFLOG" ? `
+                <button type="button" class="touch-btn w-full bg-[#1d4ed8] text-white border-none shadow-sm edit-kapor-btn">
+                  ✏️ Edit Ukuran Kapor Ini
+                </button>
+              ` : ""}
+              ${currentTab === "NAMA PEJABAT" ? `
+                <button type="button" class="touch-btn w-full bg-[#1d4ed8] text-white border-none shadow-sm edit-pejabat-btn">
+                  ✏️ Edit Data Pejabat Ini
+                </button>
+              ` : ""}
+              ${hasPhone ? `
+                <div class="grid grid-cols-2 gap-2">
+                  <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="touch-btn w-full no-underline bg-[#16a34a] text-white border-none">
+                    ${WA_SVG_ICON} WhatsApp
+                  </a>
+                  <a href="tel:${escapeHtml(cleanDigits)}" class="touch-btn btn-orange w-full no-underline">
+                    📞 Telepon
+                  </a>
+                </div>
+              ` : ""}
+              <button type="button" class="touch-btn btn-outline w-full copy-btn">
+                📋 Salin Teks Rincian untuk WA
+              </button>
+            </div>
+          `;
 
-        const itemEl = document.createElement("div");
-        itemEl.className = "table-row-item";
         itemEl.innerHTML = `
           <button type="button" class="table-row-summary" aria-expanded="false">
-            <div class="flex items-center gap-3 min-w-0 flex-1">
-              ${photoInfo
-                ? `<img src="${escapeHtml(photoInfo.imgSrc)}" alt="" loading="lazy" onerror="this.style.display='none'" class="w-14 h-14 rounded-xl object-cover border-2 border-[#38bdf8] flex-shrink-0 bg-[#081220]" />`
-                : (currentTab === "ARSIP" && arsipAsset)
-                  ? `<img data-arsip-row-img="${escapeHtml(arsipAsset.cacheKey)}" src="${escapeHtml(arsipAsset.thumbSrc || arsipAsset.fallbackThumb)}" alt="" loading="lazy" onerror="this.onerror=null; this.src='${escapeHtml(arsipAsset.fallbackThumb)}';" class="w-14 h-16 rounded-xl object-cover border-2 border-[#f97316] flex-shrink-0 bg-[#081220] shadow-xs" />`
-                  : `<span class="row-number-badge">${escapeHtml(rowNumber)}</span>`
-              }
-              <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-3 min-w-0">
+              ${currentTab === "ARSIP" ? arsipThumbHtml : `<span class="row-number-badge">${escapeHtml(rowNumber)}</span>`}
+              <div class="min-w-0">
                 <div class="row-main-title">${escapeHtml(titleText)}</div>
                 <div class="row-sub-meta">${escapeHtml(subtitleText)}</div>
               </div>
             </div>
             <span class="row-chevron" aria-hidden="true">▼</span>
           </button>
-
           <div class="table-row-detail">
-            ${photoBlockHtml}
-            ${arsipThumbBlockHtml}
-            <div class="text-xs font-extrabold uppercase tracking-wider text-[#fdba74] mb-2">
+            <div class="font-extrabold text-sm uppercase tracking-wider text-[#fdba74] mb-2">
               📄 Rincian Lengkap Data
             </div>
-            ${detailFieldsHtml}
-            <div class="mt-4 pt-3 border-t border-[#233b5c] flex flex-wrap gap-2.5">
-              ${currentTab === "ARSIP" ? `<button type="button" class="touch-btn btn-orange w-full sm:flex-1 preview-arsip-btn">👁️ Preview PDF</button>` : ""}
-              ${currentTab === "ARSIP" ? `<button type="button" class="touch-btn btn-forest w-full sm:flex-1 download-arsip-btn">⬇️ Download Langsung</button>` : ""}
-              ${currentTab === "ARSIP" ? `<button type="button" class="touch-btn w-full sm:flex-1 bg-[#25D366] text-white border-none shadow-sm send-wa-file-btn">${WA_SVG_ICON}<span>Kirim File ke WA</span></button>` : ""}
-              ${currentTab === "UKURAN KAPOR STAFLOG" ? `<button type="button" class="touch-btn btn-orange w-full sm:flex-1 edit-kapor-btn">✏️ Edit Ukuran Kapor</button>` : ""}
-              ${currentTab === "NAMA PEJABAT" ? `<button type="button" class="touch-btn btn-orange w-full sm:flex-1 edit-pejabat-btn">✏️ Edit Data Pejabat</button>` : ""}
-              ${waPhoneLink ? `<a href="${escapeHtml(waPhoneLink)}" target="_blank" rel="noopener noreferrer" class="touch-btn w-full sm:flex-1 bg-[#25D366] text-white no-underline shadow-sm">${WA_SVG_ICON}<span>Telpon WA (${escapeHtml(waPhoneLabel)})</span></a>` : ""}
-              ${currentTab === "NOMINATIF"
-                ? `<a href="${escapeHtml(directWaShareUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="touch-btn w-full sm:flex-1 bg-[#25D366] text-white no-underline shadow-sm">${WA_SVG_ICON}<span>Kirim Data Pribadi ke WA</span></a>`
-                : `<button type="button" class="touch-btn ${currentTab === "ARSIP" ? "btn-outline" : "btn-forest"} flex-1 copy-wa-btn">📋 Salin Teks WA</button>`
-              }
-              ${linkUrl && currentTab !== "ARSIP" ? `<a href="${escapeHtml(linkUrl)}" target="_blank" rel="noopener noreferrer" class="touch-btn btn-orange flex-1 no-underline">🔗 Buka Tautan</a>` : ""}
-            </div>
+            ${arsipLargeThumbCardHtml}
+            ${photoPreviewHtml}
+            ${detailRowsHtml}
+            ${actionButtonsHtml}
           </div>
         `;
 
         const summaryBtn = itemEl.querySelector(".table-row-summary");
         summaryBtn.addEventListener("click", () => {
-          const isExpanded = itemEl.classList.toggle("expanded");
-          summaryBtn.setAttribute("aria-expanded", String(isExpanded));
+          const isOpen = itemEl.classList.toggle("expanded");
+          summaryBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
         });
 
-        const thumbTriggerBtn = itemEl.querySelector(".arsip-thumb-trigger");
-        if (thumbTriggerBtn) {
-          thumbTriggerBtn.addEventListener("click", (e) => {
+        const copyBtn = itemEl.querySelector(".copy-btn");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            openArsipPreviewModal(rawRow, row, titleText);
+            copyRowForWhatsApp(row, titleText);
+          });
+        }
+
+        const editKaporBtn = itemEl.querySelector(".edit-kapor-btn");
+        if (editKaporBtn) {
+          editKaporBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const origIndex = currentRowsCache.indexOf(rawRow);
+            openKaporFormModal("edit", rawRow, origIndex >= 0 ? origIndex : idx);
+          });
+        }
+
+        const editPejabatBtn = itemEl.querySelector(".edit-pejabat-btn");
+        if (editPejabatBtn) {
+          editPejabatBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const origIndex = currentRowsCache.indexOf(rawRow);
+            openPejabatFormModal("edit", rawRow, origIndex >= 0 ? origIndex : idx);
           });
         }
 
         const previewArsipBtn = itemEl.querySelector(".preview-arsip-btn");
         if (previewArsipBtn) {
           previewArsipBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openArsipPreviewModal(rawRow, row, titleText);
+          });
+        }
+
+        const previewArsipThumbBtn = itemEl.querySelector(".preview-arsip-thumb-btn");
+        if (previewArsipThumbBtn) {
+          previewArsipThumbBtn.addEventListener("click", (e) => {
             e.stopPropagation();
             openArsipPreviewModal(rawRow, row, titleText);
           });
@@ -1755,333 +1791,385 @@
           });
         }
 
-        const sendWaFileBtn = itemEl.querySelector(".send-wa-file-btn");
-        if (sendWaFileBtn) {
-          sendWaFileBtn.addEventListener("click", (e) => {
+        const waArsipBtn = itemEl.querySelector(".wa-arsip-btn");
+        if (waArsipBtn) {
+          waArsipBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            shareArsipFileToWhatsApp(rawRow, row, titleText, waText);
-          });
-        }
-
-        const editKaporBtn = itemEl.querySelector(".edit-kapor-btn");
-        if (editKaporBtn) {
-          editKaporBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            openKaporFormModal("edit", rawRow);
-          });
-        }
-
-        const editPejabatBtn = itemEl.querySelector(".edit-pejabat-btn");
-        if (editPejabatBtn) {
-          editPejabatBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            openPejabatFormModal("edit", rawRow);
-          });
-        }
-
-        const copyBtn = itemEl.querySelector(".copy-wa-btn");
-        if (copyBtn) {
-          copyBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            copyToClipboard(waText);
+            sendArsipFileToWhatsApp(rawRow, row, titleText);
           });
         }
 
         bodyEl.appendChild(itemEl);
-
-        if (currentTab === "ARSIP" && arsipAsset && arsipAsset.needsRemoteThumb) {
-          hydrateArsipThumbnail(arsipAsset);
-        }
       });
 
       container.innerHTML = "";
       container.appendChild(wrapper);
 
+      if (currentTab === "ARSIP") {
+        hydrateRealArsipThumbnails(wrapper);
+      }
+
       if (rows.length > visibleLimit) {
-        const moreWrap = document.createElement("div");
-        moreWrap.className = "pt-2";
-        moreWrap.innerHTML = `
-          <button type="button" class="touch-btn btn-orange w-full" onclick="loadMoreRows()">
-            ⬇️ Muat 150 Baris Berikutnya (Sisa ${rows.length - visibleLimit} baris)
-          </button>
-        `;
-        container.appendChild(moreWrap);
+        const moreBtn = document.createElement("button");
+        moreBtn.type = "button";
+        moreBtn.className = "touch-btn btn-forest w-full mt-3";
+        moreBtn.textContent = `⬇️ Tampilkan 150 Data Berikutnya (Sisa ${rows.length - visibleLimit} data)`;
+        moreBtn.onclick = loadMoreRows;
+        container.appendChild(moreBtn);
       }
     }
 
-    function copyToClipboard(text) {
-      const tempArea = document.createElement("textarea");
-      tempArea.value = text;
-      tempArea.style.position = "fixed";
-      tempArea.style.opacity = "0";
-      document.body.appendChild(tempArea);
-      tempArea.select();
-      document.execCommand("copy");
-      document.body.removeChild(tempArea);
-      showToast("✅ Teks siap tempel ke WhatsApp!");
+    function copyRowForWhatsApp(row, title) {
+      const lines = [`*${currentTab} — ${title}*`];
+      Object.entries(row).forEach(([k, v]) => {
+        const val = (v !== null && v !== undefined && String(v).trim() !== "") ? String(v).trim() : "-";
+        lines.push(`• ${k}: ${val}`);
+      });
+      const text = lines.join("\n");
+
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("✅ Rincian disalin! Siap tempel ke WhatsApp.");
+      } catch (_) {
+        showToast("⚠️ Gagal menyalin otomatis.");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function buildPersonalDataWaUrl(row, title) {
+      const lines = [`*DATA PRIBADI*`, `*${title}*`, ``];
+      Object.entries(row).forEach(([k, v]) => {
+        const val = (v !== null && v !== undefined && String(v).trim() !== "") ? String(v).trim() : "-";
+        lines.push(`• ${k}: ${val}`);
+      });
+      return `https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`;
     }
 
     // =========================================================================
-    // 8E. FITUR ARSIP: THUMBNAIL ASLI DOKUMEN, PREVIEW & DOWNLOAD LANGSUNG
+    // 9. FITUR KELOLA ARSIP SURAT (THUMBNAIL ASLI, PREVIEW PDF, DOWNLOAD & WA)
     // =========================================================================
-    let pendingArsipFilePayload = null;
-    const arsipThumbMemoryCache = {};
-    const arsipFileMemoryCache = {};
+    const arsipThumbCache = {};
+    const arsipBinaryCache = {};
 
-    function extractArsipFileAsset(rawRow, cleanedRow) {
-      const source = { ...(rawRow || {}), ...(cleanedRow || {}) };
-      const dariLabel = String(source.DARI || "SURAT").trim().slice(0, 18);
-      const tglLabel = String(source["TGL SURAT"] || source.TGL || "").trim();
-      const defaultPlaceholder = `https://placehold.co/320x420/0b2545/ffffff?text=${encodeURIComponent("DOKUMEN ARSIP\n" + dariLabel + (tglLabel ? "\n" + tglLabel : ""))}`;
+    function createDocThumbnailSvgDataUrl(labelText, subText) {
+      const safeTitle = String(labelText || "DOKUMEN").slice(0, 18).replace(/[<>&"']/g, "");
+      const safeSub = String(subText || "SURAT ARSIP").slice(0, 22).replace(/[<>&"']/g, "");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="380" viewBox="0 0 320 380">
+        <rect width="320" height="380" rx="18" fill="#0b2545"/>
+        <rect x="16" y="16" width="288" height="348" rx="14" fill="#134074" stroke="#38bdf8" stroke-width="2" stroke-dasharray="8 6"/>
+        <text x="160" y="175" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="800" font-size="22">DOKUMEN ARSIP</text>
+        <text x="160" y="210" text-anchor="middle" fill="#fdba74" font-family="Arial, sans-serif" font-weight="700" font-size="18">${safeTitle}</text>
+        <text x="160" y="242" text-anchor="middle" fill="#bae6fd" font-family="Arial, sans-serif" font-weight="700" font-size="16">${safeSub}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
 
-      if (source._fileDataUrl) {
-        const isImg = (source._fileType || "").startsWith("image/");
-        return {
-          type: "local",
-          cacheKey: source._fileName || "local_file",
-          dataUrl: source._fileDataUrl,
-          thumbSrc: isImg ? source._fileDataUrl : `https://placehold.co/320x420/134074/ffffff?text=${encodeURIComponent("PDF ARSIP\n" + (source._fileName || "SURAT").slice(0, 20))}`,
-          fallbackThumb: defaultPlaceholder,
-          fileName: source._fileName || "Dokumen_Arsip.pdf",
-          mimeType: source._fileType || "application/pdf",
-          needsRemoteThumb: false
-        };
-      }
+    function extractArsipFileAsset(rawRow, cleanRow) {
+      let localDataUrl = rawRow._LOCAL_FILE_DATA_URL || "";
+      let fileName = rawRow._LOCAL_FILE_NAME || "";
+      let fileType = rawRow._LOCAL_FILE_TYPE || "";
+      let driveUrl = "";
+      let rawDocPath = "";
 
-      let driveId = "";
-      let filePath = "";
-      Object.entries(source).forEach(([k, v]) => {
+      Object.entries(rawRow).forEach(([k, v]) => {
+        if (k.startsWith("_")) return;
         const val = String(v || "").trim();
-        if (!val) return;
-        const m = val.match(/(?:\/d\/|[?&]id=)([a-zA-Z0-9_-]{15,})/);
-        if (m && m[1] && !driveId) driveId = m[1];
-        if ((k.trim().toUpperCase().startsWith("DOKUMEN") || val.includes("ARSIP_FILES_")) && !filePath) {
-          filePath = val;
+        if (!val || val === "-") return;
+        if (val.startsWith("http://") || val.startsWith("https://")) {
+          driveUrl = val;
+        } else if (val.startsWith("ARSIP_FILES_/") || /\.(pdf|jpg|jpeg|png|doc|docx|xls|xlsx)$/i.test(val)) {
+          rawDocPath = val;
+          if (!fileName) fileName = val.split("/").pop();
         }
       });
 
-      const lookupKey = filePath || driveId;
-      const cachedThumb = lookupKey ? arsipThumbMemoryCache[lookupKey] : "";
-      const fileName = filePath ? filePath.split("/").pop().trim() : (driveId ? `Arsip_${driveId.slice(0, 8)}.pdf` : "Dokumen_Arsip.pdf");
+      const driveMatch = driveUrl.match(/(?:\/d\/|[?&]id=)([a-zA-Z0-9_-]{15,})/);
+      const driveId = driveMatch && driveMatch[1] ? driveMatch[1] : "";
+      const fallbackSvg = createDocThumbnailSvgDataUrl(
+        cleanRow["DARI"] || "SURAT",
+        cleanRow["TGL SURAT"] || cleanRow["TGL"] || "ARSIP"
+      );
+
+      let thumbUrl = fallbackSvg;
+      if (localDataUrl && fileType.startsWith("image/")) {
+        thumbUrl = localDataUrl;
+      } else if (driveId) {
+        thumbUrl = `https://drive.google.com/thumbnail?id=${driveId}&sz=w600`;
+      } else if (rawDocPath && arsipThumbCache[rawDocPath]) {
+        thumbUrl = arsipThumbCache[rawDocPath];
+      }
 
       return {
-        type: driveId ? "drive" : (filePath ? "path" : "none"),
-        cacheKey: lookupKey,
+        localDataUrl,
+        fileName: fileName || (cleanRow["PERIHAL"] ? cleanRow["PERIHAL"].slice(0, 35) + ".pdf" : "Dokumen_Arsip.pdf"),
+        fileType,
+        driveUrl,
         driveId,
-        filePath,
-        thumbSrc: cachedThumb || (driveId ? `https://drive.google.com/thumbnail?id=${driveId}&sz=w600` : defaultPlaceholder),
-        fallbackThumb: defaultPlaceholder,
-        fileName,
-        mimeType: "application/pdf",
-        needsRemoteThumb: Boolean(lookupKey && !cachedThumb)
+        rawDocPath,
+        thumbUrl
       };
     }
 
-    async function hydrateArsipThumbnail(asset) {
-      if (!asset || !asset.cacheKey) return;
+    async function fetchRealArsipFileFromScript(fileKey, mode = "thumb") {
+      if (!fileKey) return null;
+      const cacheMap = mode === "thumb" ? arsipThumbCache : arsipBinaryCache;
+      if (cacheMap[fileKey]) return cacheMap[fileKey];
+
       const scriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
-      const reqUrl = `${scriptUrl}?action=getArsipFile&mode=thumb&file=${encodeURIComponent(asset.cacheKey)}`;
+      const reqUrl = `${scriptUrl}?action=getArsipFile&mode=${encodeURIComponent(mode)}&file=${encodeURIComponent(fileKey)}`;
+
       try {
-        let resData = null;
+        let data = null;
         try {
           const r = await fetch(reqUrl, { redirect: "follow" });
-          resData = await r.json();
+          data = await r.json();
         } catch (_) {
-          resData = await fetchJsonp(reqUrl, 12000);
+          data = await fetchJsonp(reqUrl, 12000);
         }
-        if (resData && resData.status === "ok" && resData.dataUrl) {
-          arsipThumbMemoryCache[asset.cacheKey] = resData.dataUrl;
-          document.querySelectorAll(`[data-arsip-row-img="${CSS.escape(asset.cacheKey)}"], [data-arsip-detail-img="${CSS.escape(asset.cacheKey)}"]`).forEach(img => {
-            img.src = resData.dataUrl;
-          });
+        if (data && data.status === "ok" && data.dataUrl) {
+          if (mode === "thumb") {
+            arsipThumbCache[fileKey] = data.dataUrl;
+            return data.dataUrl;
+          } else {
+            arsipBinaryCache[fileKey] = data;
+            return data;
+          }
         }
       } catch (_) {}
+      return null;
     }
 
-    async function fetchDirectArsipBinary(asset) {
-      if (!asset) return null;
-      if (asset.dataUrl) {
-        return { dataUrl: asset.dataUrl, fileName: asset.fileName, mimeType: asset.mimeType };
-      }
-      if (!asset.cacheKey) return null;
-      if (arsipFileMemoryCache[asset.cacheKey]) return arsipFileMemoryCache[asset.cacheKey];
+    function hydrateRealArsipThumbnails(containerEl) {
+      const imgNodes = containerEl.querySelectorAll("img.arsip-real-thumb[data-arsip-path]");
+      const paths = new Set();
+      imgNodes.forEach(img => {
+        const p = img.getAttribute("data-arsip-path");
+        if (p) paths.add(p);
+      });
 
-      const scriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
-      const reqUrl = `${scriptUrl}?action=getArsipFile&mode=download&file=${encodeURIComponent(asset.cacheKey)}`;
-      let resData = null;
-      try {
-        const r = await fetch(reqUrl, { redirect: "follow" });
-        resData = await r.json();
-      } catch (_) {
-        resData = await fetchJsonp(reqUrl, 18000);
+      paths.forEach(async (fileKey) => {
+        const realThumbUrl = await fetchRealArsipFileFromScript(fileKey, "thumb");
+        if (realThumbUrl) {
+          containerEl.querySelectorAll("img.arsip-real-thumb[data-arsip-path]").forEach(img => {
+            if (img.getAttribute("data-arsip-path") === fileKey) {
+              img.src = realThumbUrl;
+            }
+          });
+        }
+      });
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const parts = dataUrl.split(",");
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : "application/pdf";
+      const bstr = atob(parts[1]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) {
+        u8arr[n] = bstr.charCodeAt(n);
       }
-      if (resData && resData.status === "ok" && resData.dataUrl) {
-        const packed = {
-          dataUrl: resData.dataUrl,
-          fileName: resData.fileName || asset.fileName,
-          mimeType: resData.mimeType || "application/pdf"
+      return new Blob([u8arr], { type: mime });
+    }
+
+    async function resolveArsipBinaryFile(rawRow, cleanRow, title) {
+      const asset = extractArsipFileAsset(rawRow, cleanRow);
+      if (asset.localDataUrl) {
+        return {
+          blob: dataUrlToBlob(asset.localDataUrl),
+          dataUrl: asset.localDataUrl,
+          fileName: asset.fileName,
+          mimeType: asset.fileType || "application/pdf"
         };
-        arsipFileMemoryCache[asset.cacheKey] = packed;
-        return packed;
+      }
+
+      const lookupKey = asset.rawDocPath || asset.driveId;
+      if (lookupKey) {
+        const fetched = await fetchRealArsipFileFromScript(lookupKey, "download");
+        if (fetched && fetched.dataUrl) {
+          return {
+            blob: dataUrlToBlob(fetched.dataUrl),
+            dataUrl: fetched.dataUrl,
+            fileName: fetched.fileName || asset.fileName,
+            mimeType: fetched.mimeType || "application/pdf"
+          };
+        }
       }
       return null;
     }
 
-    function dataUrlToFileObject(dataUrl, fileName, fallbackMime) {
-      const parts = dataUrl.split(",");
-      const mimeMatch = parts[0].match(/:(.*?);/);
-      const mime = (mimeMatch && mimeMatch[1]) || fallbackMime || "application/pdf";
-      const binary = atob(parts[1]);
-      const len = binary.length;
-      const bytes = new Uint8Array(len);
-      for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
-      return new File([bytes], fileName || "Dokumen_Arsip.pdf", { type: mime });
-    }
-
-    async function downloadArsipOriginalFile(rawRow, cleanedRow, titleText) {
-      const asset = extractArsipFileAsset(rawRow, cleanedRow);
-      showToast("⏳ Mengunduh file asli dokumen...");
-      try {
-        const directFile = await fetchDirectArsipBinary(asset);
-        if (directFile && directFile.dataUrl) {
-          const fileObj = dataUrlToFileObject(directFile.dataUrl, directFile.fileName, directFile.mimeType);
-          const blobUrl = URL.createObjectURL(fileObj);
-          const a = document.createElement("a");
-          a.href = blobUrl;
-          a.download = directFile.fileName;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-          showToast(`✅ File "${directFile.fileName}" berhasil diunduh!`);
-          return;
-        }
-      } catch (_) {}
-      showToast("⚠️ File belum ditemukan di folder arsip Drive.");
-    }
-
-    async function shareArsipFileToWhatsApp(rawRow, cleanedRow, titleText, waText) {
-      const asset = extractArsipFileAsset(rawRow, cleanedRow);
-      showToast("⏳ Menyiapkan file asli untuk dikirim ke WA...");
-      try {
-        const directFile = await fetchDirectArsipBinary(asset);
-        if (directFile && directFile.dataUrl) {
-          const fileObj = dataUrlToFileObject(directFile.dataUrl, directFile.fileName, directFile.mimeType);
-          if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
-            await navigator.share({
-              files: [fileObj],
-              title: titleText,
-              text: waText
-            });
-            return;
-          }
-          // Fallback desktop: unduh file lalu buka WhatsApp Web
-          const blobUrl = URL.createObjectURL(fileObj);
-          const a = document.createElement("a");
-          a.href = blobUrl;
-          a.download = directFile.fileName;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-          window.open(`https://wa.me/?text=${encodeURIComponent(waText)}`, "_blank", "noopener,noreferrer");
-          showToast("✅ File terunduh & WhatsApp dibuka!");
-          return;
-        }
-      } catch (_) {}
-      window.open(`https://wa.me/?text=${encodeURIComponent(waText)}`, "_blank", "noopener,noreferrer");
-    }
-
-    let activePreviewBlobUrl = null;
-    function closeArsipPreviewModal() {
+    async function openArsipPreviewModal(rawRow, cleanRow, title) {
       const modal = document.getElementById("arsipPreviewModal");
-      if (modal) modal.classList.add("hidden");
-      if (activePreviewBlobUrl) {
-        URL.revokeObjectURL(activePreviewBlobUrl);
-        activePreviewBlobUrl = null;
-      }
-    }
-
-    async function openArsipPreviewModal(rawRow, cleanedRow, titleText) {
-      const modal = document.getElementById("arsipPreviewModal");
-      const bodyEl = document.getElementById("arsipPreviewBody");
       const titleEl = document.getElementById("previewModalTitle");
+      const bodyEl = document.getElementById("arsipPreviewBody");
       if (!modal || !bodyEl) return;
 
-      if (titleEl) titleEl.textContent = titleText;
-      const asset = extractArsipFileAsset(rawRow, cleanedRow);
+      titleEl.textContent = title;
+      bodyEl.innerHTML = `
+        <div class="p-6 text-center rounded-xl bg-[#091526] border-2 border-[#233b5c]">
+          <div class="font-extrabold text-[#93c5fd] text-lg mb-1">⏳ Memuat PDF Viewer...</div>
+          <div class="text-sm font-bold text-[#94a3b8]">Sedang menyiapkan pratinjau dokumen asli sebelum diunduh...</div>
+        </div>
+      `;
       modal.classList.remove("hidden");
 
-      const metaRowsHtml = Object.entries(cleanedRow || {})
-        .filter(([k, v]) => !k.trim().toUpperCase().startsWith("DOKUMEN") && !String(v).includes("ARSIP_FILES_") && !String(v).startsWith("http"))
+      const asset = extractArsipFileAsset(rawRow, cleanRow);
+      const binaryFile = await resolveArsipBinaryFile(rawRow, cleanRow, title);
+
+      let viewerHtml = "";
+      if (binaryFile) {
+        const blobUrl = URL.createObjectURL(binaryFile.blob);
+        if (binaryFile.mimeType.startsWith("image/")) {
+          viewerHtml = `
+            <div class="rounded-xl overflow-hidden border-2 border-[#2563eb] bg-[#091526] p-2 flex flex-col items-center">
+              <img src="${blobUrl}" alt="${escapeHtml(title)}" class="max-h-[70vh] w-auto object-contain rounded-lg shadow" />
+            </div>
+          `;
+        } else {
+          viewerHtml = `
+            <div class="rounded-xl overflow-hidden border-2 border-[#2563eb] bg-[#091526]">
+              <div class="bg-[#07162b] text-white px-3 py-2 text-xs font-extrabold flex items-center justify-between">
+                <span>📄 PDF VIEWER — ${escapeHtml(binaryFile.fileName)}</span>
+                <a href="${blobUrl}" target="_blank" rel="noopener noreferrer" class="text-[#fdba74] underline">Layar Penuh ↗</a>
+              </div>
+              <iframe src="${blobUrl}#toolbar=1&navpanes=0&view=FitH" class="w-full h-[65vh] border-0 bg-white" title="PDF Viewer ${escapeHtml(title)}"></iframe>
+            </div>
+          `;
+        }
+      } else if (asset.driveId) {
+        viewerHtml = `
+          <div class="rounded-xl overflow-hidden border-2 border-[#2563eb] bg-[#091526]">
+            <iframe src="https://drive.google.com/file/d/${encodeURIComponent(asset.driveId)}/preview" class="w-full h-[65vh] border-0 bg-white" allow="autoplay"></iframe>
+          </div>
+        `;
+      } else {
+        viewerHtml = `
+          <div class="p-4 rounded-xl bg-[#091526] border-2 border-[#233b5c] text-center space-y-2">
+            <div class="font-extrabold text-[#f1f5f9]">Pratinjau PDF Tidak Tersedia untuk Baris Ini</div>
+            <div class="text-sm font-bold text-[#94a3b8]">Pastikan file arsip ada di folder Drive atau unggah ulang PDF surat.</div>
+          </div>
+        `;
+      }
+
+      const metaRows = Object.entries(cleanRow)
+        .filter(([k]) => !k.toUpperCase().startsWith("DOKUMEN"))
         .map(([k, v]) => `
-          <div class="bg-[#091526] border border-[#233b5c] rounded-xl px-3 py-2">
-            <span class="text-xs font-extrabold text-[#93c5fd] uppercase">${escapeHtml(k)}: </span>
-            <span class="text-sm font-bold text-[#f1f5f9]">${escapeHtml(v)}</span>
+          <div class="flex justify-between gap-2 py-1.5 border-b border-[#1c3250] text-sm">
+            <span class="font-extrabold text-[#93c5fd]">${escapeHtml(k)}</span>
+            <span class="font-bold text-[#f1f5f9] text-right">${escapeHtml(v)}</span>
           </div>
         `).join("");
 
       bodyEl.innerHTML = `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${metaRowsHtml}</div>
-        <div id="pdfViewerStage" class="rounded-2xl border-2 border-[#2563eb] bg-[#081220] p-4 text-center min-h-[340px] flex flex-col items-center justify-center">
-          <div class="text-base font-extrabold text-[#7dd3fc]">⏳ Memuat PDF Viewer Dokumen Asli...</div>
-        </div>
-        <div class="flex flex-wrap gap-2.5 pt-2">
-          <button type="button" id="modalDirectDownloadBtn" class="touch-btn btn-forest flex-1">⬇️ Download PDF / File Asli</button>
-          <button type="button" onclick="closeArsipPreviewModal()" class="touch-btn btn-outline sm:w-32">Tutup</button>
+        ${viewerHtml}
+        <div class="p-3.5 rounded-xl bg-[#091526] border border-[#233b5c]">${metaRows}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button type="button" id="modalSendWaFileBtn" class="touch-btn w-full bg-[#16a34a] hover:bg-[#15803d] text-white border-none shadow-sm">
+            ${WA_SVG_ICON} Kirim File ke WA
+          </button>
+          <button type="button" id="modalDownloadAsliBtn" class="touch-btn btn-orange w-full">
+            ⬇️ Download PDF / File Asli
+          </button>
         </div>
       `;
 
-      document.getElementById("modalDirectDownloadBtn")?.addEventListener("click", () => {
-        downloadArsipOriginalFile(rawRow, cleanedRow, titleText);
+      document.getElementById("modalSendWaFileBtn")?.addEventListener("click", () => {
+        sendArsipFileToWhatsApp(rawRow, cleanRow, title);
       });
-
-      const stageEl = document.getElementById("pdfViewerStage");
-      try {
-        const directFile = await fetchDirectArsipBinary(asset);
-        if (directFile && directFile.dataUrl && stageEl) {
-          const fileObj = dataUrlToFileObject(directFile.dataUrl, directFile.fileName, directFile.mimeType);
-          if (activePreviewBlobUrl) URL.revokeObjectURL(activePreviewBlobUrl);
-          activePreviewBlobUrl = URL.createObjectURL(fileObj);
-
-          if ((directFile.mimeType || "").startsWith("image/")) {
-            stageEl.innerHTML = `
-              <img src="${activePreviewBlobUrl}" alt="${escapeHtml(titleText)}" class="max-w-full max-h-[68vh] rounded-xl object-contain mx-auto" />
-            `;
-          } else {
-            stageEl.innerHTML = `
-              <iframe src="${activePreviewBlobUrl}#toolbar=1&navpanes=0" title="PDF Viewer ${escapeHtml(titleText)}" class="w-full h-[65vh] rounded-xl border-0 bg-white"></iframe>
-            `;
-          }
-          return;
-        }
-      } catch (_) {}
-
-      if (stageEl) {
-        stageEl.innerHTML = `
-          <img src="${escapeHtml(asset.thumbSrc || asset.fallbackThumb)}" alt="${escapeHtml(titleText)}" class="max-w-[300px] rounded-xl border border-[#2563eb] mx-auto mb-3" />
-          <div class="text-sm font-bold text-[#94a3b8]">File biner PDF belum tersedia di folder Drive untuk pratinjau penuh.</div>
-        `;
-      }
+      document.getElementById("modalDownloadAsliBtn")?.addEventListener("click", () => {
+        downloadArsipOriginalFile(rawRow, cleanRow, title);
+      });
     }
+
+    function closeArsipPreviewModal() {
+      document.getElementById("arsipPreviewModal")?.classList.add("hidden");
+    }
+
+    async function downloadArsipOriginalFile(rawRow, cleanRow, title) {
+      showToast("⏳ Mengunduh file asli ke perangkat...");
+      const binaryFile = await resolveArsipBinaryFile(rawRow, cleanRow, title);
+      if (binaryFile) {
+        const blobUrl = URL.createObjectURL(binaryFile.blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = binaryFile.fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        showToast("✅ File asli berhasil didownload!");
+        return;
+      }
+      showToast("⚠️ File asli tidak ditemukan di folder arsip.");
+    }
+
+    async function sendArsipFileToWhatsApp(rawRow, cleanRow, title) {
+      showToast("⏳ Menyiapkan file surat untuk dikirim ke WA...");
+      const binaryFile = await resolveArsipBinaryFile(rawRow, cleanRow, title);
+      const captionLines = [`*ARSIP SURAT — ${title}*`];
+      Object.entries(cleanRow).forEach(([k, v]) => {
+        if (!k.toUpperCase().startsWith("DOKUMEN")) {
+          captionLines.push(`• ${k}: ${v}`);
+        }
+      });
+      const captionText = captionLines.join("\n");
+
+      if (binaryFile) {
+        const fileObj = new File([binaryFile.blob], binaryFile.fileName, { type: binaryFile.mimeType });
+        if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+          try {
+            await navigator.share({
+              title: title,
+              text: captionText,
+              files: [fileObj]
+            });
+            showToast("✅ File berhasil dibagikan ke WhatsApp!");
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+
+        const blobUrl = URL.createObjectURL(binaryFile.blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = binaryFile.fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+
+        showToast("📥 File terunduh — silakan lampirkan di chat WhatsApp yang terbuka.");
+        window.open(`https://wa.me/?text=${encodeURIComponent(captionText)}`, "_blank", "noopener,noreferrer");
+        return;
+      }
+
+      window.open(`https://wa.me/?text=${encodeURIComponent(captionText)}`, "_blank", "noopener,noreferrer");
+    }
+
+    let pendingArsipUploadFile = null;
 
     function openArsipFormModal() {
       const modal = document.getElementById("arsipModal");
       if (!modal) return;
       document.getElementById("arsipForm")?.reset();
-      pendingArsipFilePayload = null;
+      pendingArsipUploadFile = null;
       const infoEl = document.getElementById("af_FILE_INFO");
       if (infoEl) {
         infoEl.textContent = "";
         infoEl.classList.add("hidden");
       }
-      const today = new Date();
-      const dd = String(today.getDate()).padStart(2, "0");
-      const mm = String(today.getMonth() + 1).padStart(2, "0");
-      const yyyy = today.getFullYear();
-      const todayStr = `${dd}/${mm}/${yyyy}`;
-      document.getElementById("af_TGL").value = todayStr;
-      document.getElementById("af_TGL_SURAT").value = todayStr;
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, "0");
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const yyyy = now.getFullYear();
+      document.getElementById("af_TGL").value = `${dd}/${mm}/${yyyy}`;
       modal.classList.remove("hidden");
     }
 
@@ -2090,25 +2178,26 @@
     }
 
     function handleArsipFileChange(inputEl) {
-      const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+      const file = inputEl.files && inputEl.files[0];
       const infoEl = document.getElementById("af_FILE_INFO");
       if (!file) {
-        pendingArsipFilePayload = null;
-        if (infoEl) infoEl.classList.add("hidden");
+        pendingArsipUploadFile = null;
+        infoEl?.classList.add("hidden");
         return;
       }
       const reader = new FileReader();
       reader.onload = () => {
         const dataUrl = String(reader.result || "");
-        const base64Part = dataUrl.includes(",") ? dataUrl.split(",")[1] : "";
-        pendingArsipFilePayload = {
+        const base64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : "";
+        pendingArsipUploadFile = {
           fileName: file.name,
-          mimeType: file.type || "application/pdf",
+          mimeType: file.type || "application/octet-stream",
+          sizeKb: Math.max(1, Math.round(file.size / 1024)),
           dataUrl,
-          base64: base64Part
+          base64
         };
         if (infoEl) {
-          infoEl.textContent = `✅ File siap diunggah: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+          infoEl.textContent = `✅ File siap: ${file.name} (${pendingArsipUploadFile.sizeKb} KB)`;
           infoEl.classList.remove("hidden");
         }
       };
@@ -2123,54 +2212,46 @@
         btn.textContent = "⏳ Menyimpan Arsip...";
       }
 
-      const tglVal = document.getElementById("af_TGL").value.trim();
-      const tglSuratVal = document.getElementById("af_TGL_SURAT").value.trim();
-      const dariVal = document.getElementById("af_DARI").value.trim();
-      const noVal = document.getElementById("af_NO").value.trim();
-      const perihalVal = document.getElementById("af_PERIHAL").value.trim();
-      const driveUrlVal = document.getElementById("af_DRIVE_URL").value.trim();
-
-      const newRowObj = {
-        "TGL": tglVal,
-        "DARI": dariVal,
-        "TGL SURAT": tglSuratVal,
-        "NO": noVal,
-        "PERIHAL": perihalVal,
-        "DOKUMEN": pendingArsipFilePayload ? `ARSIP_FILES_/${pendingArsipFilePayload.fileName}` : (driveUrlVal || "-"),
-        "_fileDataUrl": pendingArsipFilePayload ? pendingArsipFilePayload.dataUrl : "",
-        "_fileName": pendingArsipFilePayload ? pendingArsipFilePayload.fileName : "",
-        "_fileType": pendingArsipFilePayload ? pendingArsipFilePayload.mimeType : ""
+      const driveInput = document.getElementById("af_DRIVE_URL").value.trim();
+      const newArsipRow = {
+        "TGL": document.getElementById("af_TGL").value.trim(),
+        "DARI": document.getElementById("af_DARI").value.trim(),
+        "TGL SURAT": document.getElementById("af_TGL_SURAT").value.trim(),
+        "PERIHAL": document.getElementById("af_PERIHAL").value.trim(),
+        "NO": document.getElementById("af_NO").value.trim() || "-",
+        "DOKUMEN": pendingArsipUploadFile ? `ARSIP_FILES_/${pendingArsipUploadFile.fileName}` : (driveInput || "-")
       };
 
+      if (driveInput) {
+        newArsipRow["LINK"] = driveInput;
+      }
+      if (pendingArsipUploadFile) {
+        newArsipRow["_LOCAL_FILE_DATA_URL"] = pendingArsipUploadFile.dataUrl;
+        newArsipRow["_LOCAL_FILE_NAME"] = pendingArsipUploadFile.fileName;
+        newArsipRow["_LOCAL_FILE_TYPE"] = pendingArsipUploadFile.mimeType;
+      }
+
+      const scriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
       try {
-        const scriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
         await fetch(scriptUrl, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
             action: "saveArsip",
-            data: {
-              "TGL": tglVal,
-              "DARI": dariVal,
-              "TGL SURAT": tglSuratVal,
-              "NO": noVal,
-              "PERIHAL": perihalVal,
-              "DOKUMEN": newRowObj["DOKUMEN"],
-              "LINK": driveUrlVal
-            },
-            file: pendingArsipFilePayload ? {
-              fileName: pendingArsipFilePayload.fileName,
-              mimeType: pendingArsipFilePayload.mimeType,
-              base64: pendingArsipFilePayload.base64
+            data: newArsipRow,
+            file: pendingArsipUploadFile ? {
+              fileName: pendingArsipUploadFile.fileName,
+              mimeType: pendingArsipUploadFile.mimeType,
+              base64: pendingArsipUploadFile.base64
             } : null
           })
         });
       } catch (_) {}
 
-      currentRowsCache.unshift(newRowObj);
+      currentRowsCache = [newArsipRow, ...currentRowsCache];
       try {
-        localStorage.setItem(`korpasgat_cache_${currentTab}`, JSON.stringify(currentRowsCache));
+        localStorage.setItem("korpasgat_cache_ARSIP", JSON.stringify(currentRowsCache));
       } catch (_) {}
 
       if (btn) {
@@ -2178,35 +2259,45 @@
         btn.textContent = "💾 Simpan Arsip Surat";
       }
       closeArsipFormModal();
-      filterAndRender(currentRowsCache, document.getElementById("searchInput").value.trim());
       showToast("✅ Arsip surat berhasil ditambahkan!");
+      filterAndRender(currentRowsCache, document.getElementById("searchInput").value.trim());
     }
 
     // =========================================================================
-    // 9. TAMBAH / EDIT 2 ARAH UKURAN KAPOR STAFLOG & EKSPOR EXCEL / PDF
+    // 10. MODAL TAMBAH / EDIT 2 ARAH UKURAN KAPOR STAFLOG & NAMA PEJABAT
     // =========================================================================
-    function findRowValueByPrefix(row, prefix) {
-      if (!row) return "";
-      const upperPrefix = prefix.toUpperCase();
-      const key = Object.keys(row).find(k => k.trim().toUpperCase() === upperPrefix || k.trim().toUpperCase().startsWith(upperPrefix));
-      return key && row[key] !== undefined && row[key] !== null ? String(row[key]).trim() : "";
+    function findRowValueByPrefix(rowObj, prefix) {
+      if (!rowObj) return "";
+      const upperPrefix = prefix.trim().toUpperCase();
+      const key = Object.keys(rowObj).find(k =>
+        k.trim().toUpperCase() === upperPrefix ||
+        k.trim().toUpperCase().startsWith(upperPrefix)
+      );
+      return key && rowObj[key] !== undefined && rowObj[key] !== null ? String(rowObj[key]).trim() : "";
     }
 
-    function openKaporFormModal(mode, rowData) {
+    function openKaporFormModal(mode, rowData, rowIdx) {
       const modal = document.getElementById("kaporModal");
       if (!modal) return;
       document.getElementById("kaporFormMode").value = mode;
       document.getElementById("kaporModalTitle").textContent = mode === "add" ? "➕ Tambah Data Kapor Personel" : "✏️ Edit Ukuran Kapor";
 
       if (mode === "edit" && rowData) {
-        const nama = findRowValueByPrefix(rowData, "NAMA");
+        const noVal = findRowValueByPrefix(rowData, "NO");
         const nrp = findRowValueByPrefix(rowData, "NRP");
-        document.getElementById("kaporMatchKey").value = nrp || nama;
+        const nama = findRowValueByPrefix(rowData, "NAMA");
+        const fallbackNo = (typeof rowIdx === "number") ? String(rowIdx + 1) : "";
+        document.getElementById("kaporMatchKey").value = JSON.stringify({
+          no: noVal || fallbackNo,
+          nrp: nrp,
+          nama: nama,
+          rowIdx: typeof rowIdx === "number" ? rowIdx : -1
+        });
         document.getElementById("kf_NAMA").value = nama;
         document.getElementById("kf_PANGKAT").value = findRowValueByPrefix(rowData, "PANGKAT");
         document.getElementById("kf_NRP").value = nrp;
-        document.getElementById("kf_NO_TELP").value = findRowValueByPrefix(rowData, "NO TELP") || findRowValueByPrefix(rowData, "NO TELEPON");
         document.getElementById("kf_JABATAN").value = findRowValueByPrefix(rowData, "JABATAN");
+        document.getElementById("kf_NO_TELP").value = findRowValueByPrefix(rowData, "NO TELP");
         document.getElementById("kf_TUTUP_KEPALA").value = findRowValueByPrefix(rowData, "TUTUP KEPALA");
         document.getElementById("kf_BAJU_PDH").value = findRowValueByPrefix(rowData, "BAJU PDH");
         document.getElementById("kf_CELANA_PDH").value = findRowValueByPrefix(rowData, "CELANA PDH");
@@ -2240,8 +2331,8 @@
         "NAMA": document.getElementById("kf_NAMA").value.trim(),
         "PANGKAT": document.getElementById("kf_PANGKAT").value.trim(),
         "NRP": document.getElementById("kf_NRP").value.trim(),
-        "NO TELP": document.getElementById("kf_NO_TELP").value.trim(),
         "JABATAN": document.getElementById("kf_JABATAN").value.trim(),
+        "NO TELP": document.getElementById("kf_NO_TELP").value.trim(),
         "TUTUP KEPALA": document.getElementById("kf_TUTUP_KEPALA").value.trim(),
         "BAJU PDH": document.getElementById("kf_BAJU_PDH").value.trim(),
         "CELANA PDH": document.getElementById("kf_CELANA_PDH").value.trim(),
@@ -2256,16 +2347,23 @@
       const reqUrl = `${scriptUrl}?action=saveKapor&mode=${encodeURIComponent(mode)}&matchKey=${encodeURIComponent(matchKey)}&data=${encodeURIComponent(JSON.stringify(payloadData))}`;
 
       try {
+        let saveRes = null;
         try {
-          await fetch(reqUrl, { redirect: "follow" });
+          const r = await fetch(reqUrl, { redirect: "follow" });
+          saveRes = await r.json();
         } catch (_) {
-          await fetchJsonp(reqUrl, 8500);
+          saveRes = await fetchJsonp(reqUrl, 9000);
         }
-        showToast("✅ Data Kapor berhasil disimpan ke Google Sheet!");
-        closeKaporFormModal();
-        loadTabData();
+
+        if (saveRes && saveRes.status === "error") {
+          showToast("⚠️ " + (saveRes.message || "Baris Kapor tidak ditemukan."));
+        } else {
+          showToast("✅ Data Kapor berhasil diperbarui!");
+          closeKaporFormModal();
+          await loadTabData();
+        }
       } catch (err) {
-        showToast("⚠️ Gagal menyinkronkan ke server, coba segarkan.");
+        showToast("⚠️ Gagal menyinkronkan ke Google Sheet, coba segarkan.");
       } finally {
         if (btn) {
           btn.disabled = false;
@@ -2274,93 +2372,22 @@
       }
     }
 
-    function exportKaporExcel() {
-      const rows = currentFilteredRows.length > 0 ? currentFilteredRows : currentRowsCache;
-      if (!rows || rows.length === 0) {
-        showToast("⚠️ Tidak ada data Kapor untuk diunduh.");
-        return;
-      }
-      const cleanedRows = rows.map(r => normalizeRowFields(r));
-      const colSet = new Set();
-      cleanedRows.forEach(r => Object.keys(r).forEach(k => colSet.add(k)));
-      const headers = Array.from(colSet);
-
-      let htmlTable = `<table border="1"><thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>`;
-      cleanedRows.forEach(r => {
-        htmlTable += `<tr>${headers.map(h => `<td>${escapeHtml(r[h] || "")}</td>`).join("")}</tr>`;
-      });
-      htmlTable += `</tbody></table>`;
-
-      const blob = new Blob([`\ufeff<html><head><meta charset="UTF-8"></head><body>${htmlTable}</body></html>`], {
-        type: "application/vnd.ms-excel;charset=utf-8"
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `UKURAN_KAPOR_STAFLOG_${new Date().toISOString().slice(0, 10)}.xls`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      showToast("✅ File Excel (.xls) Kapor berhasil diunduh!");
-    }
-
-    function exportKaporPdf() {
-      const rows = currentFilteredRows.length > 0 ? currentFilteredRows : currentRowsCache;
-      if (!rows || rows.length === 0) {
-        showToast("⚠️ Tidak ada data Kapor untuk dicetak.");
-        return;
-      }
-      const cleanedRows = rows.map(r => normalizeRowFields(r));
-      const colSet = new Set();
-      cleanedRows.forEach(r => Object.keys(r).forEach(k => colSet.add(k)));
-      const headers = Array.from(colSet);
-
-      const printWin = window.open("", "_blank");
-      if (!printWin) {
-        showToast("⚠️ Izinkan pop-up browser untuk mencetak PDF.");
-        return;
-      }
-      printWin.document.write(`
-        <html>
-        <head>
-          <title>Rekap Ukuran Kapor Staflog Korpasgat</title>
-          <style>
-            body { font-family: Arial, sans-serif; font-size: 11px; padding: 16px; }
-            h2 { text-align: center; margin-bottom: 12px; }
-            table { width: 100%; border-collapse: collapse; }
-            th, td { border: 1px solid #333; padding: 5px 6px; text-align: left; }
-            th { background: #0b2545; color: #fff; }
-          </style>
-        </head>
-        <body>
-          <h2>REKAPITULASI UKURAN KAPOR STAFLOG KORPASGAT</h2>
-          <table>
-            <thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
-            <tbody>
-              ${cleanedRows.map(r => `<tr>${headers.map(h => `<td>${escapeHtml(r[h] || "-")}</td>`).join("")}</tr>`).join("")}
-            </tbody>
-          </table>
-          <script>window.onload = function() { window.print(); };<\/script>
-        </body>
-        </html>
-      `);
-      printWin.document.close();
-    }
-
-    // =========================================================================
-    // 10. TAMBAH / EDIT 2 ARAH TAB NAMA PEJABAT
-    // =========================================================================
-    function openPejabatFormModal(mode, rowData) {
+    function openPejabatFormModal(mode, rowData, rowIdx) {
       const modal = document.getElementById("pejabatModal");
       if (!modal) return;
       document.getElementById("pejabatFormMode").value = mode;
       document.getElementById("pejabatModalTitle").textContent = mode === "add" ? "➕ Tambah Nama Pejabat Baru" : "✏️ Edit Data Nama Pejabat";
 
       if (mode === "edit" && rowData) {
+        const noVal = findRowValueByPrefix(rowData, "NO");
         const nama = findRowValueByPrefix(rowData, "NAMA");
-        document.getElementById("pejabatMatchKey").value = nama;
-        document.getElementById("pf_NO").value = findRowValueByPrefix(rowData, "NO");
+        const fallbackNo = (typeof rowIdx === "number") ? String(rowIdx + 1) : "";
+        document.getElementById("pejabatMatchKey").value = JSON.stringify({
+          no: noVal || fallbackNo,
+          nama: nama,
+          rowIdx: typeof rowIdx === "number" ? rowIdx : -1
+        });
+        document.getElementById("pf_NO").value = noVal || fallbackNo;
         document.getElementById("pf_NAMA").value = nama;
         document.getElementById("pf_PANGKAT").value = findRowValueByPrefix(rowData, "PANGKAT");
         document.getElementById("pf_JABATAN").value = findRowValueByPrefix(rowData, "JABATAN");
@@ -2400,14 +2427,21 @@
       const reqUrl = `${scriptUrl}?action=savePejabat&mode=${encodeURIComponent(mode)}&matchKey=${encodeURIComponent(matchKey)}&data=${encodeURIComponent(JSON.stringify(payloadData))}`;
 
       try {
+        let saveRes = null;
         try {
-          await fetch(reqUrl, { redirect: "follow" });
+          const r = await fetch(reqUrl, { redirect: "follow" });
+          saveRes = await r.json();
         } catch (_) {
-          await fetchJsonp(reqUrl, 8500);
+          saveRes = await fetchJsonp(reqUrl, 9000);
         }
-        showToast("✅ Data Nama Pejabat berhasil disimpan!");
-        closePejabatFormModal();
-        loadTabData();
+
+        if (saveRes && saveRes.status === "error") {
+          showToast("⚠️ " + (saveRes.message || "Gagal memperbarui baris pejabat."));
+        } else {
+          showToast("✅ Data Pejabat berhasil diperbarui!");
+          closePejabatFormModal();
+          await loadTabData();
+        }
       } catch (err) {
         showToast("⚠️ Gagal menyinkronkan data pejabat, coba segarkan.");
       } finally {
@@ -2416,6 +2450,105 @@
           btn.textContent = "💾 Simpan ke Google Sheet";
         }
       }
+    }
+
+    function buildCleanKaporExportData() {
+      const sourceRows = (currentFilteredRows && currentFilteredRows.length > 0) ? currentFilteredRows : currentRowsCache;
+      if (!sourceRows || sourceRows.length === 0) return { headers: [], rows: [] };
+
+      const headerSet = new Set();
+      const cleanedRows = sourceRows.map(raw => {
+        const norm = normalizeRowFields(raw);
+        Object.keys(norm).forEach(k => headerSet.add(k));
+        return norm;
+      });
+
+      const headers = Array.from(headerSet);
+      return { headers, rows: cleanedRows };
+    }
+
+    function exportKaporExcel() {
+      const { headers, rows } = buildCleanKaporExportData();
+      if (!rows.length) {
+        showToast("⚠️ Tidak ada data Kapor untuk diunduh.");
+        return;
+      }
+
+      const theadHtml = `<tr>${headers.map(h => `<th style="background:#0b2545;color:#ffffff;font-weight:bold;border:1px solid #333;padding:8px;">${escapeHtml(h)}</th>`).join("")}</tr>`;
+      const tbodyHtml = rows.map(r => `<tr>${headers.map(h => `<td style="border:1px solid #666;padding:6px;mso-number-format:'\\@';">${escapeHtml(r[h] || "-")}</td>`).join("")}</tr>`).join("");
+
+      const excelDoc = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8" /></head>
+        <body>
+          <h3>DATA UKURAN KAPOR STAFLOG KORPASGAT</h3>
+          <table border="1" cellspacing="0" cellpadding="4">
+            <thead>${theadHtml}</thead>
+            <tbody>${tbodyHtml}</tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob([excelDoc], { type: "application/vnd.ms-excel;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `UKURAN_KAPOR_STAFLOG_${new Date().toISOString().slice(0, 10)}.xls`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("✅ File Excel Ukuran Kapor berhasil diunduh!");
+    }
+
+    function exportKaporPdf() {
+      const { headers, rows } = buildCleanKaporExportData();
+      if (!rows.length) {
+        showToast("⚠️ Tidak ada data Kapor untuk dicetak.");
+        return;
+      }
+
+      const printWin = window.open("", "_blank");
+      if (!printWin) {
+        showToast("⚠️ Izinkan pop-up browser untuk mencetak PDF.");
+        return;
+      }
+
+      const theadHtml = `<tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr>`;
+      const tbodyHtml = rows.map(r => `<tr>${headers.map(h => `<td>${escapeHtml(r[h] || "-")}</td>`).join("")}</tr>`).join("");
+
+      printWin.document.write(`
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8" />
+          <title>UKURAN KAPOR STAFLOG KORPASGAT</title>
+          <style>
+            @page { size: landscape; margin: 10mm; }
+            body { font-family: Arial, sans-serif; color: #111; font-size: 11px; }
+            h2 { text-align: center; margin-bottom: 4px; color: #0b2545; }
+            p.sub { text-align: center; margin-top: 0; margin-bottom: 12px; font-size: 10px; color: #555; }
+            table { width: 100%; border-collapse: collapse; }
+            th { background: #0b2545; color: #fff; font-weight: bold; border: 1px solid #333; padding: 6px 4px; text-align: center; }
+            td { border: 1px solid #555; padding: 5px 4px; vertical-align: middle; }
+            tr:nth-child(even) td { background: #f4f7fb; }
+          </style>
+        </head>
+        <body>
+          <h2>REKAPITULASI UKURAN KAPOR STAFLOG KORPASGAT</h2>
+          <p class="sub">Total Data: ${rows.length} Personel • Dicetak pada ${new Date().toLocaleDateString("id-ID")}</p>
+          <table>
+            <thead>${theadHtml}</thead>
+            <tbody>${tbodyHtml}</tbody>
+          </table>
+          <script>
+            window.onload = function() { window.print(); };
+          <\/script>
+        </body>
+        </html>
+      `);
+      printWin.document.close();
     }
 
     // =========================================================================
