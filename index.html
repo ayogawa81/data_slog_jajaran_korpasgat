@@ -1080,7 +1080,7 @@
     // =========================================================================
     const DEFAULT_SHEET_ID = "1UWqo7KocAFdEyPZ9ULD5fEyRr-sznm12LHpZeiJFAXI";
     // URL Web App Google Apps Script Anda agar fitur baca, tambah & hapus 2 arah terhubung ke Google Sheets
-    const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxYUrQpRTgxkehgKdInzs5JgW6eMOtJGryurnuONZ8pcYDJ38IthUJiKNXpmTyzf81KhA/exec";
+    const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwinpgVhUqnujY6DcVQ0rUI2pnA7jzW7Pxi3Q9p-oZtI8WKYfKHkbFa9081AK6YXu70Aw/exec";
 
     const CATEGORY_TABS = {
       PERSONEL: ["NOMINATIF", "NAMA PEJABAT"],
@@ -2914,7 +2914,7 @@
       };
 
       const scriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
-      const reqUrl = `${scriptUrl}?action=saveKapor&mode=${encodeURIComponent(mode)}&matchKey=${encodeURIComponent(matchKey)}&data=${encodeURIComponent(JSON.stringify(payloadData))}`;
+      const reqUrl = `${scriptUrl}?action=saveHotNews&data=${encodeURIComponent(JSON.stringify(newHotNewsRow))}`;
 
       try {
         let saveRes = null;
@@ -2922,22 +2922,28 @@
           const r = await fetch(reqUrl, { redirect: "follow" });
           saveRes = await r.json();
         } catch (_) {
-          saveRes = await fetchJsonp(reqUrl, 9000);
+          saveRes = await fetchJsonp(reqUrl, 12000);
         }
 
         if (saveRes && saveRes.status === "error") {
-          showToast("⚠️ " + (saveRes.message || "Baris Kapor tidak ditemukan."));
-        } else {
-          showToast("✅ Data Kapor berhasil diperbarui!");
-          closeKaporFormModal();
-          await loadTabData();
+          showToast("⚠️ " + (saveRes.message || "Gagal menyimpan video ke Google Sheet."));
+          return;
         }
+
+        currentRowsCache = [newHotNewsRow, ...currentRowsCache];
+        try {
+          localStorage.setItem("korpasgat_cache_HOT NEWS", JSON.stringify(currentRowsCache));
+        } catch (_) {}
+
+        closeHotNewsFormModal();
+        showToast("✅ Video Hot News berhasil tersimpan di Google Sheet!");
+        await loadTabData();
       } catch (err) {
-        showToast("⚠️ Gagal menyinkronkan ke Google Sheet, coba segarkan.");
+        showToast("⚠️ Gagal terhubung ke Google Sheet. Pastikan Web App sudah di-Deploy versi terbaru.");
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.textContent = "💾 Simpan ke Google Sheet";
+          btn.textContent = "💾 Simpan Video Hot News";
         }
       }
     }
