@@ -50,13 +50,52 @@
       width: 100%;
       overflow-x: hidden;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: var(--dark-bg);
+      background-color: #d9a464;
       background-image:
-        radial-gradient(circle at 12% 0%, rgba(30, 96, 145, 0.22) 0%, transparent 48%),
-        radial-gradient(circle at 88% 20%, rgba(249, 115, 22, 0.08) 0%, transparent 42%);
+        linear-gradient(180deg, #6ec3f4 0%, #bfe7f8 34%, #f4d69c 64%, #e5b36b 100%),
+        radial-gradient(circle at 82% 16%, rgba(255, 250, 224, 0.92) 0%, rgba(253, 224, 71, 0.35) 22%, transparent 48%);
+      background-attachment: fixed;
       color: var(--text-primary);
       font-size: 16px;
       line-height: 1.5;
+    }
+
+    /* Lapisan bukit padang pasir di latar belakang (di bawah watermark KORPASGAT) */
+    .desert-bg-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .desert-dunes-svg {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: min(52vh, 380px);
+      opacity: 0.95;
+    }
+
+    /* Lapisan bukit padang pasir di latar belakang (di bawah watermark KORPASGAT) */
+    .desert-bg-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .desert-dunes-svg {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: min(46vh, 340px);
+      opacity: 0.72;
     }
 
     /* Sembunyikan scrollbar horizontal pada sub-tab agar rapi di HP */
@@ -77,8 +116,8 @@
       width: min(76vw, 400px);
       height: min(76vw, 400px);
       pointer-events: none;
-      z-index: 0;
-      opacity: 0.11;
+      z-index: 1;
+      opacity: 0.18;
     }
 
     /* Header gradasi Biru TNI AU + aksen oranye baret Korpasgat */
@@ -513,6 +552,32 @@
   </style>
 </head>
 <body class="pb-16">
+
+  <!-- LAPISAN LATAR BELAKANG PADANG PASIR -->
+  <div class="desert-bg-layer" aria-hidden="true">
+    <svg class="desert-dunes-svg" viewBox="0 0 1440 420" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="duneBack" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#f2c982" stop-opacity="0.95" />
+          <stop offset="100%" stop-color="#d89d4e" stop-opacity="0.98" />
+        </linearGradient>
+        <linearGradient id="duneMid" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#eab35b" stop-opacity="0.96" />
+          <stop offset="100%" stop-color="#c98537" stop-opacity="1" />
+        </linearGradient>
+        <linearGradient id="duneFront" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#dfa049" stop-opacity="0.95" />
+          <stop offset="100%" stop-color="#b8742b" stop-opacity="1" />
+        </linearGradient>
+      </defs>
+      <!-- Bukit pasir belakang -->
+      <path d="M0,205 Q280,108 620,190 T1440,158 L1440,420 L0,420 Z" fill="url(#duneBack)" />
+      <!-- Bukit pasir tengah -->
+      <path d="M0,260 Q390,168 790,255 T1440,218 L1440,420 L0,420 Z" fill="url(#duneMid)" />
+      <!-- Bukit pasir depan -->
+      <path d="M0,325 Q470,248 960,325 T1440,298 L1440,420 L0,420 Z" fill="url(#duneFront)" />
+    </svg>
+  </div>
 
   <!-- WATERMARK LAMBANG PERISAI KORPASGAT DI BACKGROUND -->
   <div class="trisula-bg-watermark" aria-hidden="true">
@@ -1597,11 +1662,21 @@
     function filterAndRender(rows, query) {
       const q = (query || "").toLowerCase().trim();
       const rowUnitKey = isUnitRielTab(currentTab) ? findRowUnitColumnKey(rows) : "";
-
-      const filtered = (rows || []).filter(row => {
+      const isAlpalsusOrSenmu =
+        currentTab === "ALPALSUS RIEL" ||
+        currentTab === "ALPALSUS TOTAL" ||
+        currentTab === "SENMU RIEL" ||
+        currentTab === "SENMU TOTAL";
+      const filtered = (rows || []).filter((row, idx) => {
         // Khusus tab HOT NEWS: abaikan baris header judul / duplikat header dari Google Sheet
         if (currentTab === "HOT NEWS" && isHotNewsHeaderRow(row)) {
           return false;
+        }
+
+        // Khusus tab ALPALSUS & SENJATA: lewati langsung baris pertama (header/no 1) & baris duplikat header
+        if (isAlpalsusOrSenmu) {
+          if (idx === 0) return false;
+          if (isAlpalsusSenmuHeaderRow(row)) return false;
         }
 
         if (isUnitRielTab(currentTab) && selectedUnitFilter) {
@@ -1668,6 +1743,47 @@
         }
       }
       return matchHeaderCount >= 2;
+    }
+
+    function isAlpalsusSenmuHeaderRow(row) {
+      if (!row || typeof row !== "object") return false;
+      const entries = Object.entries(row);
+      if (entries.length === 0) return false;
+
+      const headerTokens = new Set([
+        "NO", "NO.", "KODE", "SUS", "NAMA BARANG", "BARANG", "NAMA ALPALSUS", "NAMA MATERIIL",
+        "JENIS", "JENIS BARANG", "MEREK", "MERK", "TYPE", "TIPE", "KAL", "KALIBER",
+        "SAT", "SATUAN", "JML", "JUMLAH", "JUMLAH RIEL", "JUMLAH TOTAL", "TOTAL", "RIEL",
+        "TOP", "DSP", "SELISIH", "KONDISI", "KET", "KETERANGAN", "HEADER"
+      ]);
+
+      let matchHeaderCount = 0;
+      let nonEmptyCount = 0;
+      let numericCount = 0;
+
+      for (const [k, v] of entries) {
+        const keyUp = k.trim().toUpperCase();
+        const valStr = String(v ?? "").trim();
+        if (!valStr || valStr === "-") continue;
+        nonEmptyCount++;
+        const valUp = valStr.toUpperCase();
+
+        if (/^\d+([.,]\d+)?$/.test(valStr)) {
+          numericCount++;
+        }
+        if ((keyUp && valUp === keyUp) || headerTokens.has(valUp)) {
+          matchHeaderCount++;
+        }
+      }
+
+      if (nonEmptyCount === 0) return true;
+      // Jika baris punya 2+ kolom yang persis sama dengan nama header/token header & tidak punya angka stok
+      if (matchHeaderCount >= 2 && numericCount === 0) return true;
+      // Jika baris hanya berisi teks header seperti "NAMA BARANG" / "NO" / "JUMLAH"
+      const nameVal = String(row["NAMA BARANG"] ?? row["BARANG"] ?? row["NAMA ALPALSUS"] ?? "").trim().toUpperCase();
+      if (nameVal && headerTokens.has(nameVal)) return true;
+
+      return false;
     }
 
     function escapeHtml(str) {
@@ -1929,7 +2045,12 @@
         if (filledEntries.length === 0) return;
 
         const { titleKey, titleText, subtitleText } = extractRowSummary(row, idx);
-        const rowNumber = (currentTab === "ARSIP" || currentTab === "HOT NEWS")
+        const isAlpalsusOrSenmuTab =
+          currentTab === "ALPALSUS RIEL" ||
+          currentTab === "ALPALSUS TOTAL" ||
+          currentTab === "SENMU RIEL" ||
+          currentTab === "SENMU TOTAL";
+        const rowNumber = (currentTab === "ARSIP" || currentTab === "HOT NEWS" || isAlpalsusOrSenmuTab)
           ? String(idx + 1)
           : ((row["NO"] && String(row["NO"]).trim() !== "") ? String(row["NO"]).trim() : String(idx + 1));
         const photoInfo = currentTab === "HOT NEWS" ? null : extractRowPhotoInfo(row);
@@ -2061,9 +2182,10 @@
             <span class="data-label mb-2 block text-center">${ytInfo.isShort ? "📱 PEMUTAR YOUTUBE SHORTS" : "🎬 PEMUTAR VIDEO YOUTUBE"}</span>
             <div class="${ytInfo.isShort ? "max-w-[300px] aspect-[9/16] mx-auto" : "w-full aspect-video"} rounded-xl overflow-hidden bg-black border border-[#f97316]/60">
               <iframe
-                src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytInfo.videoId)}?rel=0&modestbranding=1"
+                src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytInfo.videoId)}?rel=0&modestbranding=1&enablejsapi=1"
+                data-yt-embed-src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytInfo.videoId)}?rel=0&modestbranding=1&enablejsapi=1"
                 title="${escapeHtml(titleText)}"
-                class="w-full h-full border-0"
+                class="w-full h-full border-0 hotnews-yt-frame"
                 referrerpolicy="strict-origin-when-cross-origin"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowfullscreen
@@ -2186,6 +2308,14 @@
         summaryBtn.addEventListener("click", () => {
           const isOpen = itemEl.classList.toggle("expanded");
           summaryBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+
+          if (currentTab === "HOT NEWS") {
+            const clickedFrame = itemEl.querySelector("iframe.hotnews-yt-frame");
+            stopOtherHotNewsVideos(clickedFrame);
+            if (isOpen && clickedFrame) {
+              ensureHotNewsFrameReady(clickedFrame);
+            }
+          }
         });
 
         const copyBtn = itemEl.querySelector(".copy-btn");
@@ -2763,6 +2893,58 @@
       }
       return null;
     }
+
+    function sendYouTubeCommand(iframeEl, funcName) {
+      if (!iframeEl || !iframeEl.contentWindow) return;
+      try {
+        iframeEl.contentWindow.postMessage(
+          JSON.stringify({ event: "command", func: funcName, args: [] }),
+          "*"
+        );
+      } catch (_) {}
+    }
+
+    function ensureHotNewsFrameReady(iframeEl) {
+      if (!iframeEl) return;
+      const desiredSrc = iframeEl.getAttribute("data-yt-embed-src");
+      if (desiredSrc && iframeEl.getAttribute("src") !== desiredSrc) {
+        iframeEl.setAttribute("src", desiredSrc);
+      }
+    }
+
+    function stopOtherHotNewsVideos(activeFrame) {
+      const allFrames = document.querySelectorAll("iframe.hotnews-yt-frame");
+      allFrames.forEach((frame) => {
+        if (frame === activeFrame) return;
+        sendYouTubeCommand(frame, "stopVideo");
+        sendYouTubeCommand(frame, "pauseVideo");
+        // Reset iframe src agar audio/video lama benar-benar mati/off meski API belum siap
+        const parentItem = frame.closest(".table-row-item");
+        if (!parentItem || !parentItem.classList.contains("expanded")) {
+          frame.setAttribute("src", "about:blank");
+        }
+      });
+    }
+
+    window.addEventListener("message", (event) => {
+      if (currentTab !== "HOT NEWS") return;
+      let data = event.data;
+      if (typeof data === "string") {
+        try {
+          data = JSON.parse(data);
+        } catch (_) {
+          return;
+        }
+      }
+      if (!data || data.event !== "onStateChange" || data.info !== 1) return;
+
+      const frames = document.querySelectorAll("iframe.hotnews-yt-frame");
+      frames.forEach((frame) => {
+        if (frame.contentWindow === event.source) {
+          stopOtherHotNewsVideos(frame);
+        }
+      });
+    });
 
     function openHotNewsFormModal() {
       const modal = document.getElementById("hotNewsModal");
