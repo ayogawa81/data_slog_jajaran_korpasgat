@@ -1080,7 +1080,7 @@
     // =========================================================================
     const DEFAULT_SHEET_ID = "1UWqo7KocAFdEyPZ9ULD5fEyRr-sznm12LHpZeiJFAXI";
     // URL Web App Google Apps Script Anda agar fitur baca, tambah & hapus 2 arah terhubung ke Google Sheets
-    const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwinpgVhUqnujY6DcVQ0rUI2pnA7jzW7Pxi3Q9p-oZtI8WKYfKHkbFa9081AK6YXu70Aw/exec";
+    const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzjVR_ERT4bRDB1c6WGAqyK1qx2cq1IAWAVP6YjrUpG-uRxRU9w286tG5N7KWDT_B8lMQ/exec";
 
     const CATEGORY_TABS = {
       PERSONEL: ["NOMINATIF", "NAMA PEJABAT"],
@@ -2807,30 +2807,51 @@
       };
 
       const scriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
-      try {
-        await fetch(scriptUrl, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "saveHotNews",
-            data: newHotNewsRow
-          })
-        });
-      } catch (_) {}
+      const reqUrl = `${scriptUrl}?action=saveHotNews&data=${encodeURIComponent(JSON.stringify(newHotNewsRow))}`;
 
-      currentRowsCache = [newHotNewsRow, ...currentRowsCache];
       try {
-        localStorage.setItem("korpasgat_cache_HOT NEWS", JSON.stringify(currentRowsCache));
-      } catch (_) {}
+        let saveRes = null;
+        try {
+          const r = await fetch(reqUrl, { redirect: "follow" });
+          saveRes = await r.json();
+        } catch (_) {
+          try {
+            saveRes = await fetchJsonp(reqUrl, 12000);
+          } catch (__) {
+            // Fallback terakhir: kirim via POST no-cors agar tetap sampai ke Apps Script
+            await fetch(scriptUrl, {
+              method: "POST",
+              mode: "no-cors",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({ action: "saveHotNews", data: newHotNewsRow })
+            });
+            saveRes = { status: "ok", fallback: true };
+          }
+        }
 
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = "💾 Simpan Video Hot News";
+        if (saveRes && saveRes.status === "error") {
+          showToast("⚠️ " + (saveRes.message || "Gagal menyimpan video ke Google Sheet."));
+          return;
+        }
+
+        currentRowsCache = [newHotNewsRow, ...currentRowsCache];
+        try {
+          localStorage.setItem("korpasgat_cache_HOT NEWS", JSON.stringify(currentRowsCache));
+        } catch (_) {}
+
+        closeHotNewsFormModal();
+        showToast(saveRes && saveRes.fallback
+          ? "✅ Video terkirim ke Google Sheet! Memuat ulang..."
+          : "✅ Video Hot News berhasil tersimpan di Google Sheet!");
+        await loadTabData();
+      } catch (err) {
+        showToast("⚠️ Gagal terhubung ke Google Sheet. Pastikan Web App sudah di-Deploy versi terbaru.");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "💾 Simpan Video Hot News";
+        }
       }
-      closeHotNewsFormModal();
-      showToast("✅ Video Hot News berhasil ditambahkan!");
-      filterAndRender(currentRowsCache, document.getElementById("searchInput").value.trim());
     }
 
     // =========================================================================
@@ -2914,7 +2935,7 @@
       };
 
       const scriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
-      const reqUrl = `${scriptUrl}?action=saveHotNews&data=${encodeURIComponent(JSON.stringify(newHotNewsRow))}`;
+      const reqUrl = `${scriptUrl}?action=saveKapor&mode=${encodeURIComponent(mode)}&matchKey=${encodeURIComponent(matchKey)}&data=${encodeURIComponent(JSON.stringify(payloadData))}`;
 
       try {
         let saveRes = null;
@@ -2926,24 +2947,19 @@
         }
 
         if (saveRes && saveRes.status === "error") {
-          showToast("⚠️ " + (saveRes.message || "Gagal menyimpan video ke Google Sheet."));
+          showToast("⚠️ " + (saveRes.message || "Gagal menyimpan data Kapor."));
           return;
         }
 
-        currentRowsCache = [newHotNewsRow, ...currentRowsCache];
-        try {
-          localStorage.setItem("korpasgat_cache_HOT NEWS", JSON.stringify(currentRowsCache));
-        } catch (_) {}
-
-        closeHotNewsFormModal();
-        showToast("✅ Video Hot News berhasil tersimpan di Google Sheet!");
+        showToast("✅ Data Kapor berhasil diperbarui!");
+        closeKaporFormModal();
         await loadTabData();
       } catch (err) {
-        showToast("⚠️ Gagal terhubung ke Google Sheet. Pastikan Web App sudah di-Deploy versi terbaru.");
+        showToast("⚠️ Gagal menyinkronkan data Kapor, coba segarkan.");
       } finally {
         if (btn) {
           btn.disabled = false;
-          btn.textContent = "💾 Simpan Video Hot News";
+          btn.textContent = "💾 Simpan ke Google Sheet";
         }
       }
     }
