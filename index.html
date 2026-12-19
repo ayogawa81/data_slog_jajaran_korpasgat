@@ -22,7 +22,6 @@
   <style>
     /* Variabel tema Dark Mode Biru TNI AU (Swa Bhuwana Paksa) & ramah mata */
     :root {
-      --font-scale: 1.05;
       --tniau-dark: #07162b;
       --tniau-blue: #0b2545;
       --tniau-mid: #134074;
@@ -56,8 +55,17 @@
         radial-gradient(circle at 12% 0%, rgba(30, 96, 145, 0.22) 0%, transparent 48%),
         radial-gradient(circle at 88% 20%, rgba(249, 115, 22, 0.08) 0%, transparent 42%);
       color: var(--text-primary);
-      font-size: calc(19px * var(--font-scale));
-      line-height: 1.65;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    /* Sembunyikan scrollbar horizontal pada sub-tab agar rapi di HP */
+    .scrollbar-hide::-webkit-scrollbar {
+      display: none;
+    }
+    .scrollbar-hide {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
 
     /* Watermark Lambang Trisula Korpasgat di Latar Belakang */
@@ -79,79 +87,52 @@
       z-index: 10;
       background: linear-gradient(145deg, var(--tniau-dark) 0%, var(--tniau-blue) 55%, var(--tniau-mid) 100%);
       color: #ffffff;
-      border-bottom: 5px solid var(--accent-orange);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      border-bottom: 4px solid var(--accent-orange);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
 
     .app-title {
-      font-size: calc(23px * var(--font-scale));
+      font-size: 19px;
       font-weight: 800;
       letter-spacing: 0.3px;
-      line-height: 1.25;
+      line-height: 1.2;
       color: #ffffff;
     }
 
+    @media (min-width: 640px) {
+      .app-title {
+        font-size: 21px;
+      }
+    }
+
     .app-subtitle {
-      font-size: calc(15px * var(--font-scale));
+      font-size: 13px;
       color: #bae6fd;
       font-weight: 500;
     }
 
-    /* Tombol pengatur ukuran huruf A- / A / A+ */
-    .font-control-group {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(147, 197, 253, 0.3);
-      border-radius: 14px;
-      padding: 4px;
-      display: inline-flex;
-      gap: 6px;
-    }
-
-    .font-btn {
-      min-width: 52px;
-      min-height: 52px;
-      border-radius: 10px;
-      border: none;
-      background: #172b47;
-      color: #e2e8f0;
-      font-weight: 800;
-      font-size: 18px;
-      cursor: pointer;
-      transition: transform 0.12s ease, background-color 0.15s ease;
-    }
-
-    .font-btn:active {
-      transform: scale(0.96);
-    }
-
-    .font-btn.active {
-      background: var(--accent-orange);
-      color: #ffffff;
-      box-shadow: 0 3px 10px rgba(249, 115, 22, 0.45);
-    }
-
-    /* Kartu & Panel Mode Gelap Kontras Nyaman */
+    /* Kartu & Panel Mode Gelap Kontras Nyaman (Ramping di HP) */
     .panel-card {
       position: relative;
       z-index: 1;
       background: rgba(15, 30, 51, 0.92);
-      border: 2px solid var(--border-dark);
-      border-radius: 18px;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+      border: 1.5px solid var(--border-dark);
+      border-radius: 14px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
     }
 
-    /* Tombol Sentuh Besar Minimal 52px */
+    /* Tombol Sentuh Nyaman 44-46px */
     .touch-btn {
-      min-height: 54px;
-      border-radius: 14px;
-      font-size: calc(17px * var(--font-scale));
+      min-height: 44px;
+      border-radius: 12px;
+      font-size: 14.5px;
       font-weight: 800;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 12px 16px;
+      gap: 6px;
+      padding: 9px 14px;
       transition: all 0.15s ease;
     }
 
@@ -173,72 +154,88 @@
     .btn-forest {
       background: var(--tniau-mid);
       color: #ffffff;
-      border: 2px solid #2563eb;
+      border: 1.5px solid #2563eb;
     }
 
     .btn-outline {
       background: #13253e;
       color: #e2e8f0;
-      border: 2px solid var(--border-dark);
+      border: 1.5px solid var(--border-dark);
     }
 
-    /* Kategori Utama 2 Kolom di HP */
+    /* Kategori Utama Ramping 2 Kolom (3 Kolom di layar agak lebar) */
     .cat-btn {
-      min-height: 64px;
-      border-radius: 16px;
+      min-height: 48px;
+      border-radius: 12px;
       background: rgba(15, 30, 51, 0.94);
-      border: 2px solid var(--border-dark);
+      border: 1.5px solid var(--border-dark);
       color: #e2e8f0;
-      font-size: calc(16px * var(--font-scale));
+      font-size: 13px;
       font-weight: 800;
-      padding: 12px 10px;
+      padding: 9px 8px;
       text-align: center;
       cursor: pointer;
-      line-height: 1.3;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+      line-height: 1.25;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.26);
       transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (min-width: 640px) {
+      .cat-btn {
+        font-size: 13.5px;
+      }
     }
 
     .cat-btn.active {
       background: linear-gradient(135deg, var(--tniau-mid) 0%, #1d4ed8 100%);
       color: #ffffff;
       border-color: var(--accent-orange);
-      box-shadow: 0 6px 16px rgba(29, 78, 216, 0.35);
+      box-shadow: 0 5px 14px rgba(29, 78, 216, 0.35);
     }
 
-    /* Sub-tab Pill Bar */
+    /* Sub-tab Pill Bar Ramping & Geser Horizontal */
     .subtab-pill {
-      min-height: 52px;
-      padding: 10px 18px;
+      min-height: 38px;
+      padding: 7px 14px;
       border-radius: 999px;
-      border: 2px solid #2563eb;
+      border: 1.5px solid #2563eb;
       background: #0f1e33;
       color: #cbd5e1;
-      font-size: calc(16px * var(--font-scale));
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
       transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 640px) {
+      .subtab-pill {
+        font-size: 13px;
+      }
     }
 
     .subtab-pill.active {
       background: var(--accent-orange);
       border-color: var(--accent-orange);
       color: #ffffff;
-      box-shadow: 0 4px 12px rgba(249, 115, 22, 0.32);
+      box-shadow: 0 3px 10px rgba(249, 115, 22, 0.32);
     }
 
-    /* Input Pencarian & Konfigurasi Mode Gelap */
+    /* Input Pencarian & Konfigurasi Mode Gelap Ramping */
     .large-input {
       width: 100%;
-      min-height: 56px;
-      padding: 12px 16px;
-      font-size: calc(18px * var(--font-scale));
+      min-height: 46px;
+      padding: 9px 12px;
+      font-size: 14.5px;
       font-weight: 600;
       color: #f8fafc;
       background: #091526;
-      border: 2px solid #2b4870;
-      border-radius: 14px;
+      border: 1.5px solid #2b4870;
+      border-radius: 12px;
     }
 
     .large-input::placeholder {
@@ -248,7 +245,7 @@
     .large-input:focus {
       outline: none;
       border-color: var(--accent-orange);
-      box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.22);
+      box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.22);
     }
 
     /* Kartu Data Vertikal Satu Kolom */
@@ -256,13 +253,13 @@
       position: relative;
       z-index: 1;
       background: rgba(15, 30, 51, 0.94);
-      border-radius: 18px;
-      padding: 18px;
-      border-top: 2px solid var(--border-dark);
-      border-right: 2px solid var(--border-dark);
-      border-bottom: 3px solid var(--border-dark);
-      border-left: 8px solid var(--blue-solid);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+      border-radius: 14px;
+      padding: 14px;
+      border-top: 1.5px solid var(--border-dark);
+      border-right: 1.5px solid var(--border-dark);
+      border-bottom: 2px solid var(--border-dark);
+      border-left: 5px solid var(--blue-solid);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
     }
 
     /* Tampilan Daftar Tabel Ringkas (Master List) & Baris Terperinci (Detail Expand) */
@@ -270,27 +267,27 @@
       position: relative;
       z-index: 1;
       background: rgba(15, 30, 51, 0.95);
-      border: 2px solid var(--border-dark);
-      border-radius: 18px;
+      border: 1.5px solid var(--border-dark);
+      border-radius: 14px;
       overflow: hidden;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
     }
 
     .table-list-header {
       background: linear-gradient(90deg, var(--tniau-dark) 0%, var(--tniau-mid) 100%);
       color: #ffffff;
-      padding: 14px 16px;
+      padding: 10px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: calc(15px * var(--font-scale));
+      font-size: 13px;
       font-weight: 800;
-      letter-spacing: 0.4px;
-      border-bottom: 3px solid var(--accent-orange);
+      letter-spacing: 0.3px;
+      border-bottom: 2.5px solid var(--accent-orange);
     }
 
     .table-row-item {
-      border-bottom: 2px solid #1c3250;
+      border-bottom: 1.5px solid #1c3250;
       background: #0f1e33;
       transition: background-color 0.15s ease;
     }
@@ -308,12 +305,12 @@
       text-align: left;
       background: transparent;
       border: none;
-      padding: 16px;
-      min-height: 68px;
+      padding: 11px 12px;
+      min-height: 54px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       cursor: pointer;
     }
 
@@ -323,13 +320,13 @@
     }
 
     .row-number-badge {
-      min-width: 40px;
-      height: 40px;
-      border-radius: 12px;
+      min-width: 32px;
+      height: 32px;
+      border-radius: 9px;
       background: #1c3659;
       color: #93c5fd;
       font-weight: 800;
-      font-size: calc(15px * var(--font-scale));
+      font-size: 12.5px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -342,23 +339,29 @@
     }
 
     .row-main-title {
-      font-size: calc(19px * var(--font-scale));
+      font-size: 15.5px;
       font-weight: 800;
       color: #f8fafc;
-      line-height: 1.35;
+      line-height: 1.3;
       word-break: break-word;
     }
 
+    @media (min-width: 640px) {
+      .row-main-title {
+        font-size: 16px;
+      }
+    }
+
     .row-sub-meta {
-      font-size: calc(15px * var(--font-scale));
+      font-size: 13px;
       font-weight: 600;
       color: #93c5fd;
-      margin-top: 3px;
-      line-height: 1.4;
+      margin-top: 2px;
+      line-height: 1.35;
     }
 
     .row-chevron {
-      font-size: calc(18px * var(--font-scale));
+      font-size: 14px;
       font-weight: 800;
       color: var(--accent-orange);
       flex-shrink: 0;
@@ -372,10 +375,10 @@
     /* Panel Rincian Penuh Saat Baris Diklik */
     .table-row-detail {
       display: none;
-      padding: 16px;
+      padding: 12px;
       background: #0a1628;
-      border-top: 2px dashed #28446b;
-      border-left: 7px solid var(--accent-orange);
+      border-top: 1.5px dashed #28446b;
+      border-left: 4px solid var(--accent-orange);
     }
 
     .table-row-item.expanded .table-row-detail {
@@ -383,17 +386,17 @@
     }
 
     .result-card-title {
-      font-size: calc(21px * var(--font-scale));
+      font-size: 17px;
       font-weight: 800;
       color: #f8fafc;
-      line-height: 1.35;
-      padding-bottom: 10px;
-      margin-bottom: 10px;
-      border-bottom: 2px dashed #28446b;
+      line-height: 1.3;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1.5px dashed #28446b;
     }
 
     .data-row {
-      padding: 8px 0;
+      padding: 6px 0;
       border-bottom: 1px solid #1b304d;
       display: flex;
       flex-direction: column;
@@ -405,15 +408,15 @@
     }
 
     .data-label {
-      font-size: calc(14px * var(--font-scale));
+      font-size: 12px;
       font-weight: 800;
       color: #93c5fd;
       text-transform: uppercase;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.3px;
     }
 
     .data-value {
-      font-size: calc(19px * var(--font-scale));
+      font-size: 15px;
       font-weight: 700;
       color: #f1f5f9;
       word-break: break-word;
@@ -423,10 +426,10 @@
     .mode-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
+      gap: 5px;
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: calc(14px * var(--font-scale));
+      font-size: 12.5px;
       font-weight: 800;
     }
 
@@ -450,12 +453,12 @@
       transform: translateX(-50%) translateY(100px);
       background: var(--tniau-dark);
       color: #ffffff;
-      padding: 14px 22px;
-      border-radius: 14px;
-      font-size: calc(17px * var(--font-scale));
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 14.5px;
       font-weight: 700;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-      border: 2px solid var(--accent-orange);
+      border: 1.5px solid var(--accent-orange);
       z-index: 9999;
       opacity: 0;
       transition: all 0.25s ease;
@@ -466,6 +469,46 @@
     .toast-box.show {
       transform: translateX(-50%) translateY(0);
       opacity: 1;
+    }
+
+    /* Tombol Panah Melayang Transparan (Scroll Atas & Bawah) */
+    .floating-scroll-group {
+      position: fixed;
+      right: 10px;
+      bottom: 14px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .floating-scroll-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: rgba(11, 37, 69, 0.25);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.45;
+      box-shadow: none;
+      transition: background-color 0.18s ease, color 0.18s ease, transform 0.15s ease, border-color 0.18s ease, opacity 0.18s ease;
+    }
+
+    .floating-scroll-btn:hover,
+    .floating-scroll-btn:active {
+      background: rgba(249, 115, 22, 0.85);
+      border-color: rgba(255, 255, 255, 0.65);
+      color: #ffffff;
+      opacity: 0.92;
+      transform: scale(1.06);
     }
   </style>
 </head>
@@ -502,11 +545,11 @@
   </div>
 
   <!-- HEADER UTAMA DENGAN LAMBANG KORPASGAT DI POJOK KIRI ATAS -->
-  <header class="app-header px-4 py-4">
-    <div class="max-w-2xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
+  <header class="app-header px-3.5 py-3">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
         <!-- Lambang / Logo Perisai Merah KORPASGAT (Tanpa Kotak Luar) -->
-        <div class="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center flex-shrink-0" title="Lambang KORPASGAT">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center flex-shrink-0" title="Lambang KORPASGAT">
           <svg viewBox="0 0 240 250" class="w-full h-full drop-shadow-md" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo KORPASGAT">
             <defs>
               <path id="hdrKorpasgatArc" d="M 32 62 Q 120 26 208 62" />
@@ -536,41 +579,36 @@
         </div>
         <div class="min-w-0">
           <h1 class="app-title m-0 truncate">SLOG KORPASGAT</h1>
-          <p class="app-subtitle m-0 mt-0.5">Portal Data Personel, Materiil &amp; Arsip</p>
+          <p class="app-subtitle m-0 mt-0.5 truncate">Portal Data Personel, Materiil &amp; Arsip</p>
         </div>
       </div>
 
-      <!-- Kontrol Ukuran Huruf untuk Kenyamanan Membaca -->
-      <div class="flex items-center gap-2 flex-wrap">
-        <button type="button" id="btnInstallPwa" onclick="triggerInstallPwa()" class="min-h-[52px] px-3.5 rounded-[14px] bg-[#f97316] hover:bg-[#ea580c] text-white font-extrabold text-sm sm:text-base border-2 border-white/25 shadow-md cursor-pointer inline-flex items-center gap-1.5">
+      <!-- Tombol Instal App PWA -->
+      <div class="flex items-center flex-shrink-0">
+        <button type="button" id="btnInstallPwa" onclick="triggerInstallPwa()" class="min-h-[42px] px-3 rounded-[12px] bg-[#f97316] hover:bg-[#ea580c] text-white font-extrabold text-xs sm:text-sm border border-white/25 shadow-md cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap">
           📲 Instal App
         </button>
-        <div class="font-control-group" role="group" aria-label="Pengatur Ukuran Huruf">
-          <button type="button" id="btnFontSm" class="font-btn" onclick="setFontScale(0.95)" title="Huruf Sedang">A-</button>
-          <button type="button" id="btnFontMd" class="font-btn active" onclick="setFontScale(1.08)" title="Huruf Besar">A</button>
-          <button type="button" id="btnFontLg" class="font-btn" onclick="setFontScale(1.24)" title="Huruf Sangat Besar">A+</button>
-        </div>
       </div>
     </div>
   </header>
 
   <!-- KONTEN UTAMA SATU KOLOM -->
-  <main class="relative z-10 max-w-2xl mx-auto px-4 pt-4 space-y-4">
+  <main class="relative z-10 max-w-2xl mx-auto px-3 pt-3 space-y-3">
 
     <!-- STATUS KONEKSI OTOMATIS ONLINE -->
-    <section class="panel-card px-4 py-3 flex items-center justify-between gap-2">
+    <section class="panel-card px-3 py-2.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 flex-wrap">
-        <span class="font-extrabold text-[#93c5fd]">🌐 Status Data:</span>
+        <span class="font-extrabold text-[#93c5fd] text-xs sm:text-sm">🌐 Status:</span>
         <span id="modeBadge" class="mode-badge badge-live">● Terhubung Online</span>
       </div>
-      <button type="button" class="touch-btn btn-outline !min-h-[44px] !px-3.5 !text-base" onclick="loadTabData()" title="Muat Ulang Data Online">
+      <button type="button" class="touch-btn btn-outline !min-h-[36px] !px-3 !py-1.5 !text-xs sm:!text-sm" onclick="loadTabData()" title="Muat Ulang Data Online">
         🔄 Segarkan
       </button>
     </section>
 
     <!-- NAVIGASI 6 KATEGORI UTAMA -->
     <section aria-label="Kategori Data Utama">
-      <div class="grid grid-cols-2 gap-2.5">
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
         <button type="button" class="cat-btn active" data-cat="PERSONEL" onclick="selectCategory('PERSONEL', this)">
           👤 Personel &amp; Pejabat
         </button>
@@ -594,15 +632,15 @@
 
     <!-- SUB-TAB SESUAI KATEGORI TERPILIH -->
     <section aria-label="Sub Kategori Tab">
-      <div id="subtabContainer" class="flex flex-wrap gap-2"></div>
+      <div id="subtabContainer" class="flex flex-nowrap overflow-x-auto scrollbar-hide gap-1.5 pb-1"></div>
     </section>
 
     <!-- KOTAK PENCARIAN INSTAN -->
-    <section class="panel-card p-4">
-      <label for="searchInput" class="block font-extrabold text-[#93c5fd] mb-2">
+    <section class="panel-card p-3">
+      <label for="searchInput" class="block font-extrabold text-[#93c5fd] text-xs sm:text-sm mb-1.5">
         🔍 Cari Nama, NRP, Satuan, Plat, atau Barang:
       </label>
-      <div class="flex flex-col sm:flex-row gap-2.5">
+      <div class="flex flex-col sm:flex-row gap-2">
         <input
           type="text"
           id="searchInput"
@@ -612,24 +650,24 @@
           onkeydown="if(event.key==='Enter') executeSearch()"
         />
         <div class="flex gap-2">
-          <button type="button" class="touch-btn btn-orange flex-1 sm:flex-none px-6" onclick="executeSearch()">
+          <button type="button" class="touch-btn btn-orange flex-1 sm:flex-none px-5" onclick="executeSearch()">
             Cari
           </button>
-          <button type="button" id="clearSearchBtn" class="touch-btn btn-outline hidden px-4" onclick="clearSearch()" title="Hapus Pencarian">
+          <button type="button" id="clearSearchBtn" class="touch-btn btn-outline hidden px-3.5" onclick="clearSearch()" title="Hapus Pencarian">
             Reset
           </button>
         </div>
       </div>
 
       <!-- Filter Tambahan Khusus Tab Per Satuan (SENMU RIEL / ALPALSUS RIEL) -->
-      <div id="unitFilterBox" class="hidden mt-3 pt-3 border-t border-[#233b5c]">
-        <label for="unitSelect" class="block font-extrabold text-[#93c5fd] mb-1.5" style="font-size: calc(16px * var(--font-scale));">
+      <div id="unitFilterBox" class="hidden mt-2.5 pt-2.5 border-t border-[#233b5c]">
+        <label for="unitSelect" class="block font-extrabold text-[#93c5fd] mb-1.5 text-xs sm:text-sm">
           🏢 Filter Data per Satuan (Barang Apa Saja di Satuan Tersebut):
         </label>
         <select id="unitSelect" class="large-input" onchange="handleUnitFilterChange()">
           <option value="">-- Semua Satuan (Tampilkan Semua Barang) --</option>
         </select>
-        <div id="unitWaExportWrap" class="hidden mt-2.5">
+        <div id="unitWaExportWrap" class="hidden mt-2">
           <button type="button" id="btnSendUnitWa" onclick="sendUnitFilteredDataToWhatsApp()" class="touch-btn w-full bg-[#16a34a] hover:bg-[#15803d] text-white border-none shadow-sm">
             📲 Kirim Data Satuan ke WA
           </button>
@@ -637,11 +675,11 @@
       </div>
 
       <!-- Tombol Ekspor Excel & PDF Keseluruhan Khusus Tab UKURAN KAPOR STAFLOG -->
-      <div id="kaporExportBox" class="hidden mt-3 pt-3 border-t border-[#233b5c]">
-        <div class="font-extrabold text-[#93c5fd] mb-2" style="font-size: calc(16px * var(--font-scale));">
+      <div id="kaporExportBox" class="hidden mt-2.5 pt-2.5 border-t border-[#233b5c]">
+        <div class="font-extrabold text-[#93c5fd] mb-2 text-xs sm:text-sm">
           📤 Kelola &amp; Unduh Data Kapor Staflog:
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <button type="button" class="touch-btn w-full bg-[#1d4ed8] text-white border-none shadow-sm" onclick="openKaporFormModal('add')">
             ➕ Tambah Personel
           </button>
@@ -655,8 +693,8 @@
       </div>
 
       <!-- Tombol Tambah Pejabat Khusus Tab NAMA PEJABAT -->
-      <div id="pejabatActionBox" class="hidden mt-3 pt-3 border-t border-[#233b5c]">
-        <div class="font-extrabold text-[#93c5fd] mb-2" style="font-size: calc(16px * var(--font-scale));">
+      <div id="pejabatActionBox" class="hidden mt-2.5 pt-2.5 border-t border-[#233b5c]">
+        <div class="font-extrabold text-[#93c5fd] mb-2 text-xs sm:text-sm">
           👔 Kelola Data Nama Pejabat (2 Arah):
         </div>
         <button type="button" class="touch-btn w-full bg-[#1d4ed8] text-white border-none shadow-sm" onclick="openPejabatFormModal('add')">
@@ -665,8 +703,8 @@
       </div>
 
       <!-- Tombol Tambah Arsip Surat Khusus Tab ARSIP -->
-      <div id="arsipActionBox" class="hidden mt-3 pt-3 border-t border-[#233b5c]">
-        <div class="font-extrabold text-[#93c5fd] mb-2" style="font-size: calc(16px * var(--font-scale));">
+      <div id="arsipActionBox" class="hidden mt-2.5 pt-2.5 border-t border-[#233b5c]">
+        <div class="font-extrabold text-[#93c5fd] mb-2 text-xs sm:text-sm">
           📨 Kelola &amp; Unggah Arsip Surat (PDF / Gambar / Dokumen):
         </div>
         <button type="button" class="touch-btn w-full bg-[#1d4ed8] text-white border-none shadow-sm" onclick="openArsipFormModal()">
@@ -674,23 +712,55 @@
         </button>
       </div>
 
-      <div class="mt-3 pt-2.5 border-t border-[#233b5c] flex flex-wrap items-center justify-between gap-2 font-bold text-[#94a3b8]" style="font-size: calc(15px * var(--font-scale));">
+      <!-- Tombol Tambah Video YouTube / Shorts Khusus Tab HOT NEWS -->
+      <div id="hotNewsActionBox" class="hidden mt-2.5 pt-2.5 border-t border-[#233b5c]">
+        <div class="font-extrabold text-[#93c5fd] mb-2 text-xs sm:text-sm">
+          📺 Kelola Video &amp; Berita Terkini (YouTube / YouTube Shorts):
+        </div>
+        <button type="button" class="touch-btn w-full bg-[#dc2626] hover:bg-[#b91c1c] text-white border-none shadow-sm" onclick="openHotNewsFormModal()">
+          ➕ Tambah Video Hot News (YouTube / Shorts)
+        </button>
+      </div>
+
+      <div class="mt-2.5 pt-2 border-t border-[#233b5c] flex flex-wrap items-center justify-between gap-2 font-bold text-[#94a3b8] text-xs sm:text-sm">
         <span>Tab Aktif: <strong id="activeTabText" class="text-[#f8fafc]">NOMINATIF</strong></span>
-        <span id="resultCountText" class="bg-[#162d4d] text-[#7dd3fc] border border-[#2563eb]/40 px-3 py-1 rounded-full">0 data tampil</span>
+        <span id="resultCountText" class="bg-[#162d4d] text-[#7dd3fc] border border-[#2563eb]/40 px-2.5 py-0.5 rounded-full">0 data tampil</span>
       </div>
     </section>
 
     <!-- DAFTAR KARTU HASIL PENCARIAN (SATU KOLOM VERTIKAL) -->
-    <section id="cardsContainer" class="space-y-4" aria-live="polite"></section>
+    <section id="cardsContainer" class="space-y-3" aria-live="polite"></section>
 
   </main>
 
   <!-- FOOTER COPYRIGHT -->
-  <footer class="relative z-10 max-w-2xl mx-auto px-4 pt-6 pb-2 text-center">
-    <p class="m-0 font-extrabold tracking-wide text-[#93c5fd]/80" style="font-size: calc(14px * var(--font-scale));">
+  <footer class="relative z-10 max-w-2xl mx-auto px-4 pt-6 pb-4 text-center">
+    <p class="m-0 font-extrabold tracking-wide text-[#93c5fd]/80 text-xs">
       © SLOG KORPASGAT YN 2026
     </p>
   </footer>
+
+  <!-- TOMBOL PANAH TRANSPARAN MELAYANG (SCROLL ATAS & BAWAH) -->
+  <div class="floating-scroll-group" aria-label="Navigasi Gulir Cepat">
+    <button
+      type="button"
+      class="floating-scroll-btn"
+      onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"
+      title="Ke Paling Atas"
+      aria-label="Gulir ke paling atas"
+    >
+      ▲
+    </button>
+    <button
+      type="button"
+      class="floating-scroll-btn"
+      onclick="window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })"
+      title="Ke Paling Bawah"
+      aria-label="Gulir ke paling bawah"
+    >
+      ▼
+    </button>
+  </div>
 
   <!-- NOTIFIKASI TOAST -->
   <div id="toastBox" class="toast-box" role="status"></div>
@@ -942,6 +1012,41 @@
     </div>
   </div>
 
+  <!-- MODAL TAMBAH VIDEO HOT NEWS (YOUTUBE / YOUTUBE SHORTS) -->
+  <div id="hotNewsModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-xl mx-auto bg-[#0f1e33] border-2 border-[#2563eb] rounded-2xl shadow-2xl overflow-hidden my-4">
+      <div class="bg-[#07162b] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#f97316]">
+        <h2 class="text-lg sm:text-xl font-extrabold m-0">📺 Tambah Video Hot News</h2>
+        <button type="button" onclick="closeHotNewsFormModal()" class="w-10 h-10 rounded-xl bg-white/15 text-white font-extrabold text-lg border-none cursor-pointer">✕</button>
+      </div>
+      <form id="hotNewsForm" class="p-4 sm:p-5 space-y-3" onsubmit="submitHotNewsForm(event)">
+        <div>
+          <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">JUDUL / BERITA *</label>
+          <input type="text" id="hn_JUDUL" required class="large-input" placeholder="Contoh: Dokumentasi Latihan Korpasgat 2026" />
+        </div>
+        <div>
+          <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">LINK VIDEO YOUTUBE / YOUTUBE SHORTS *</label>
+          <input type="url" id="hn_LINK" required class="large-input" placeholder="https://youtube.com/shorts/... atau https://youtu.be/..." />
+          <p class="text-xs font-semibold text-[#94a3b8] mt-1 m-0">
+            Mendukung format <b>youtube.com/watch?v=...</b>, <b>youtu.be/...</b>, <b>youtube.com/shorts/...</b>, dan <b>youtube.com/embed/...</b>.
+          </p>
+        </div>
+        <div>
+          <label class="block font-extrabold text-sm text-[#93c5fd] mb-1">KETERANGAN / TANGGAL (OPSIONAL)</label>
+          <textarea id="hn_KETERANGAN" rows="2" class="large-input" placeholder="Catatan singkat atau tanggal kegiatan..."></textarea>
+        </div>
+        <div class="pt-3 flex flex-col sm:flex-row gap-2.5">
+          <button type="submit" id="hotNewsSubmitBtn" class="touch-btn btn-orange flex-1">
+            💾 Simpan Video Hot News
+          </button>
+          <button type="button" onclick="closeHotNewsFormModal()" class="touch-btn btn-outline sm:w-32">
+            Batal
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. KONFIGURASI DEFAULT & DATA DEMO LENGKAP (SIAP PAKAI TANPA SERVER)
@@ -992,7 +1097,14 @@
       "BATA LOG SAT": [],
       "UKURAN KAPOR STAFLOG": [],
       "ARSIP": [],
-      "HOT NEWS": []
+      "HOT NEWS": [
+        {
+          "JUDUL": "Profil & Kesiapsiagaan Korpasgat TNI AU",
+          "LINK VIDEO": "https://www.youtube.com/shorts/aqz-KE-bpKQ",
+          "TANGGAL": "19/12/2026",
+          "KETERANGAN": "Contoh video demo Hot News (YouTube Shorts) — ketuk baris untuk langsung memutar di dalam aplikasi."
+        }
+      ]
     };
 
     let currentCategory = "PERSONEL";
@@ -1021,8 +1133,6 @@
 
     function findRowUnitColumnKey(rows) {
       if (!rows || !rows.length) return "";
-      // Pada SENMU RIEL & ALPALSUS RIEL, nama satuan (MADIV, DENMATRA, YONKO, dst.) berbentuk kolom matriks,
-      // sedangkan kolom "SAT" / "SATUAN" berisi satuan jumlah (Pck, Btr, Ea, Unit, dll.)
       if (currentTab === "SENMU RIEL" || currentTab === "ALPALSUS RIEL") {
         return "";
       }
@@ -1088,7 +1198,6 @@
           }
         });
       } else {
-        // Mode matriks kolom nama satuan (MADIV, PARAKO, KOPASGAT, YONKO, DENMATRA, dst. di SENMU RIEL / ALPALSUS RIEL)
         const nonUnitHeaders = new Set([
           "NO", "SUS", "KODE", "NAMA BARANG", "BARANG", "NAMA MATERIIL", "NAMA ALPALSUS", "JENIS", "JENIS BARANG",
           "MERK", "MEREK", "TYPE", "TIPE", "SPESIFIKASI", "SPEK",
@@ -1112,7 +1221,6 @@
           ) {
             return;
           }
-          // Tampilkan kolom nama satuan (MADIV, PARAKO, dst.) jika memiliki minimal 1 data atau termasuk satuan jajaran Korpasgat
           const hasAnyStock = (rows || []).some(r => hasPositiveStock(r[k]));
           if (hasAnyStock) {
             unitSet.add(k.trim());
@@ -1194,15 +1302,6 @@
     // =========================================================================
     // 2. KONTROL TAMPILAN RAMAH MATA & NAVIGASI KATEGORI
     // =========================================================================
-    function setFontScale(scale) {
-      document.documentElement.style.setProperty("--font-scale", scale);
-      try { localStorage.setItem("korpasgat_font_scale", String(scale)); } catch (_) {}
-
-      document.getElementById("btnFontSm")?.classList.toggle("active", scale < 1.0);
-      document.getElementById("btnFontMd")?.classList.toggle("active", scale >= 1.0 && scale < 1.15);
-      document.getElementById("btnFontLg")?.classList.toggle("active", scale >= 1.15);
-    }
-
     function showToast(msg) {
       const box = document.getElementById("toastBox");
       if (!box) return;
@@ -1259,6 +1358,7 @@
       document.getElementById("kaporExportBox")?.classList.toggle("hidden", currentTab !== "UKURAN KAPOR STAFLOG");
       document.getElementById("pejabatActionBox")?.classList.toggle("hidden", currentTab !== "NAMA PEJABAT");
       document.getElementById("arsipActionBox")?.classList.toggle("hidden", currentTab !== "ARSIP");
+      document.getElementById("hotNewsActionBox")?.classList.toggle("hidden", currentTab !== "HOT NEWS");
     }
 
     // =========================================================================
@@ -1371,7 +1471,6 @@
       const query = document.getElementById("searchInput").value.trim();
       visibleLimit = 100;
 
-      // Tampilkan cache lokal terlebih dahulu jika ada agar layar langsung responsif
       let cachedRows = null;
       try {
         const rawCache = localStorage.getItem("korpasgat_cache_" + currentTab);
@@ -1568,7 +1667,6 @@
           }
           if (!foundName) foundName = "-";
 
-          // Ambil satuan jumlah (Pck, Btr, Ea, Unit, Set, Buah, dll.) dari kolom SAT / SATUAN / SAT BRG di Sheet
           const unitMeasureKeys = ["SAT", "SATUAN", "SAT BRG", "SATUAN BARANG", "UOM", "SAT JML", "SATUAN JUMLAH"];
           let measureUnit = "";
           for (const uKey of unitMeasureKeys) {
@@ -1639,7 +1737,6 @@
       const normalized = {};
       let hasInsertedUsia = false;
 
-      // Iterasi seluruh kolom dari Google Sheet secara dinamis agar kolom baru setelah PANGKAT ikut tampil
       entries.forEach(([k, v]) => {
         const upperKey = k.trim().toUpperCase();
         if (!upperKey || upperKey.startsWith("KOLOM_") || upperKey === "HEADER") return;
@@ -1653,7 +1750,6 @@
         const valStr = (v !== null && v !== undefined && String(v).trim() !== "") ? String(v).trim() : "-";
         normalized[k.trim()] = valStr;
 
-        // Sisipkan USIA otomatis tepat setelah TANGGAL LAHIR jika belum ada kolom USIA di Sheet
         if (upperKey === "TANGGAL LAHIR" && !hasInsertedUsia && !entries.some(([ek]) => ek.trim().toUpperCase() === "USIA")) {
           normalized["USIA"] = computedUsia;
           hasInsertedUsia = true;
@@ -1749,22 +1845,24 @@
         if (filledEntries.length === 0) return;
 
         const { titleKey, titleText, subtitleText } = extractRowSummary(row, idx);
-        const rowNumber = (row["NO"] && String(row["NO"]).trim() !== "") ? String(row["NO"]).trim() : String(idx + 1);
-        const photoInfo = extractRowPhotoInfo(row);
+        const rowNumber = currentTab === "ARSIP"
+          ? String(idx + 1)
+          : ((row["NO"] && String(row["NO"]).trim() !== "") ? String(row["NO"]).trim() : String(idx + 1));
+        const photoInfo = currentTab === "HOT NEWS" ? null : extractRowPhotoInfo(row);
         const arsipAsset = currentTab === "ARSIP" ? extractArsipFileAsset(rawRow, row) : null;
+        const ytInfo = currentTab === "HOT NEWS" ? extractRowYouTubeInfo(row) : null;
 
-        // Mode ringkas sejajar mendatar (Nama Barang di kiri, Jumlah + Satuan di kanan) tanpa panel rincian dropdown
         if (isCompactUnitMatrixMode) {
           const itemEl = document.createElement("div");
           itemEl.className = "table-row-item";
           const qtyDisplay = row["JUMLAH"] || "-";
           itemEl.innerHTML = `
             <div class="table-row-summary !cursor-default">
-              <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <span class="row-number-badge">${escapeHtml(rowNumber)}</span>
                 <div class="row-main-title min-w-0 flex-1">${escapeHtml(titleText)}</div>
               </div>
-              <span class="flex-shrink-0 px-3.5 py-1.5 rounded-xl bg-[#162d4d] border border-[#38bdf8]/40 text-[#7dd3fc] font-extrabold text-right" style="font-size: calc(17px * var(--font-scale));">
+              <span class="flex-shrink-0 px-3 py-1 rounded-lg bg-[#162d4d] border border-[#38bdf8]/40 text-[#7dd3fc] font-extrabold text-right text-sm">
                 ${escapeHtml(qtyDisplay)}
               </span>
             </div>
@@ -1857,6 +1955,30 @@
           </div>
         ` : "";
 
+        const ytThumbHtml = ytInfo ? `
+          <div class="relative w-14 h-14 rounded-xl border-2 border-[#f97316] overflow-hidden flex-shrink-0 bg-[#091526] shadow-xs">
+            <img src="${escapeHtml(ytInfo.thumbUrl)}" alt="Thumbnail ${escapeHtml(titleText)}" loading="lazy" class="w-full h-full object-cover" />
+            <span class="absolute inset-0 flex items-center justify-center bg-black/35 text-white text-sm font-black">▶</span>
+          </div>
+        ` : "";
+
+        const ytEmbedHtml = ytInfo ? `
+          <div class="mb-3 p-2.5 rounded-xl bg-[#0f1e33] border-2 border-[#2563eb]">
+            <span class="data-label mb-2 block text-center">${ytInfo.isShort ? "📱 PEMUTAR YOUTUBE SHORTS" : "🎬 PEMUTAR VIDEO YOUTUBE"}</span>
+            <div class="${ytInfo.isShort ? "max-w-[300px] aspect-[9/16] mx-auto" : "w-full aspect-video"} rounded-xl overflow-hidden bg-black border border-[#f97316]/60">
+              <iframe
+                src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytInfo.videoId)}?rel=0&modestbranding=1"
+                title="${escapeHtml(titleText)}"
+                class="w-full h-full border-0"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen
+                loading="lazy"
+              ></iframe>
+            </div>
+          </div>
+        ` : "";
+
         const actionButtonsHtml = currentTab === "ARSIP"
           ? `
             <div class="mt-3 pt-3 border-t-2 border-dashed border-[#28446b] grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1868,6 +1990,19 @@
               </button>
               <button type="button" class="touch-btn btn-orange w-full download-arsip-btn">
                 ⬇️ Download PDF / Asli
+              </button>
+            </div>
+          `
+          : currentTab === "HOT NEWS"
+          ? `
+            <div class="mt-3 pt-3 border-t-2 border-dashed border-[#28446b] grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${ytInfo ? `
+                <a href="${escapeHtml(ytInfo.originalUrl)}" target="_blank" rel="noopener noreferrer" class="touch-btn w-full no-underline bg-[#dc2626] hover:bg-[#b91c1c] text-white border-none shadow-sm">
+                  ▶️ Buka di YouTube
+                </a>
+              ` : ""}
+              <button type="button" class="touch-btn btn-orange w-full copy-btn ${ytInfo ? "" : "sm:col-span-2"}">
+                ${WA_SVG_ICON} Salin / Kirim ke WA
               </button>
             </div>
           `
@@ -1924,9 +2059,11 @@
             <div class="flex items-center gap-3 min-w-0">
               ${currentTab === "ARSIP"
                 ? `<span class="row-number-badge">${escapeHtml(rowNumber)}</span>${arsipThumbHtml}`
-                : currentTab === "BATA LOG SAT"
-                  ? `<span class="row-number-badge">${escapeHtml(rowNumber)}</span>${bataThumbHtml}`
-                  : `<span class="row-number-badge">${escapeHtml(rowNumber)}</span>`}
+                : currentTab === "HOT NEWS"
+                  ? `<span class="row-number-badge">${escapeHtml(rowNumber)}</span>${ytThumbHtml}`
+                  : currentTab === "BATA LOG SAT"
+                    ? `<span class="row-number-badge">${escapeHtml(rowNumber)}</span>${bataThumbHtml}`
+                    : `<span class="row-number-badge">${escapeHtml(rowNumber)}</span>`}
               <div class="min-w-0">
                 <div class="row-main-title">${escapeHtml(titleText)}</div>
                 <div class="row-sub-meta">${escapeHtml(subtitleText)}</div>
@@ -1938,6 +2075,7 @@
             <div class="font-extrabold text-sm uppercase tracking-wider text-[#fdba74] mb-2">
               📄 Rincian Lengkap Data
             </div>
+            ${ytEmbedHtml}
             ${arsipLargeThumbCardHtml}
             ${photoPreviewHtml}
             ${detailRowsHtml}
@@ -2476,6 +2614,118 @@
     }
 
     // =========================================================================
+    // 9B. FITUR HOT NEWS (EKSTRAKSI YOUTUBE / SHORTS, EMBED & FORM INPUT)
+    // =========================================================================
+    function extractYouTubeVideoId(url) {
+      if (!url) return null;
+      const str = String(url).trim();
+      const isShort = /youtube\.com\/shorts\//i.test(str);
+      let videoId = "";
+
+      const patterns = [
+        /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/i,
+        /youtu\.be\/([a-zA-Z0-9_-]{11})/i,
+        /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/i,
+        /[?&]v=([a-zA-Z0-9_-]{11})/i
+      ];
+
+      for (const re of patterns) {
+        const match = str.match(re);
+        if (match && match[1]) {
+          videoId = match[1];
+          break;
+        }
+      }
+
+      if (!videoId) return null;
+      return {
+        videoId,
+        isShort,
+        thumbUrl: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+        originalUrl: str
+      };
+    }
+
+    function extractRowYouTubeInfo(row) {
+      if (!row || typeof row !== "object") return null;
+      for (const val of Object.values(row)) {
+        if (val === null || val === undefined) continue;
+        const info = extractYouTubeVideoId(String(val));
+        if (info) return info;
+      }
+      return null;
+    }
+
+    function openHotNewsFormModal() {
+      const modal = document.getElementById("hotNewsModal");
+      if (!modal) return;
+      document.getElementById("hotNewsForm")?.reset();
+      modal.classList.remove("hidden");
+    }
+
+    function closeHotNewsFormModal() {
+      document.getElementById("hotNewsModal")?.classList.add("hidden");
+    }
+
+    async function submitHotNewsForm(event) {
+      event.preventDefault();
+      const judul = document.getElementById("hn_JUDUL").value.trim();
+      const link = document.getElementById("hn_LINK").value.trim();
+      const keterangan = document.getElementById("hn_KETERANGAN").value.trim();
+
+      const ytCheck = extractYouTubeVideoId(link);
+      if (!ytCheck) {
+        showToast("⚠️ Link tidak valid. Gunakan link YouTube atau YouTube Shorts yang benar.");
+        return;
+      }
+
+      const btn = document.getElementById("hotNewsSubmitBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳ Menyimpan Video...";
+      }
+
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, "0");
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const yyyy = now.getFullYear();
+
+      const newHotNewsRow = {
+        "JUDUL": judul,
+        "LINK VIDEO": link,
+        "TIPE": ytCheck.isShort ? "YouTube Shorts" : "YouTube Video",
+        "TANGGAL": `${dd}/${mm}/${yyyy}`,
+        "KETERANGAN": keterangan || "-"
+      };
+
+      const scriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
+      try {
+        await fetch(scriptUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "saveHotNews",
+            data: newHotNewsRow
+          })
+        });
+      } catch (_) {}
+
+      currentRowsCache = [newHotNewsRow, ...currentRowsCache];
+      try {
+        localStorage.setItem("korpasgat_cache_HOT NEWS", JSON.stringify(currentRowsCache));
+      } catch (_) {}
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "💾 Simpan Video Hot News";
+      }
+      closeHotNewsFormModal();
+      showToast("✅ Video Hot News berhasil ditambahkan!");
+      filterAndRender(currentRowsCache, document.getElementById("searchInput").value.trim());
+    }
+
+    // =========================================================================
     // 10. MODAL TAMBAH / EDIT 2 ARAH UKURAN KAPOR STAFLOG & NAMA PEJABAT
     // =========================================================================
     function findRowValueByPrefix(rowObj, prefix) {
@@ -2798,13 +3048,6 @@
     // 12. INISIALISASI SAAT HALAMAN SELESAI DIMUAT
     // =========================================================================
     window.onload = function () {
-      try {
-        const savedScale = parseFloat(localStorage.getItem("korpasgat_font_scale"));
-        if (!isNaN(savedScale) && savedScale >= 0.85 && savedScale <= 1.4) {
-          setFontScale(savedScale);
-        }
-      } catch (_) {}
-
       setupMobilePwa();
       updateModeBadge();
       renderSubtabs();
