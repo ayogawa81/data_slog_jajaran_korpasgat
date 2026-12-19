@@ -1079,7 +1079,8 @@
     // 1. KONFIGURASI DEFAULT & DATA DEMO LENGKAP (SIAP PAKAI TANPA SERVER)
     // =========================================================================
     const DEFAULT_SHEET_ID = "1UWqo7KocAFdEyPZ9ULD5fEyRr-sznm12LHpZeiJFAXI";
-    const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxq9bQ186pFupsW_2mYH7rdTHrIPTv2b1g28hvjh61TAJxKjwodBZU_ZrX3u3ItrqxrZg/exec";
+    // URL Web App Google Apps Script Anda agar fitur baca, tambah & hapus 2 arah terhubung ke Google Sheets
+    const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbySxmaV71CFf5xz9HK8PIjHyt0Zj23GUe69fyixxTy-vXc8a5-i9PCFyk2L_LgWbLl7Pw/exec";
 
     const CATEGORY_TABS = {
       PERSONEL: ["NOMINATIF", "NAMA PEJABAT"],
@@ -1128,8 +1129,16 @@
         {
           "JUDUL": "Profil & Kesiapsiagaan Korpasgat TNI AU",
           "LINK VIDEO": "https://www.youtube.com/shorts/aqz-KE-bpKQ",
+          "TIPE": "YouTube Shorts",
           "TANGGAL": "19/12/2026",
           "KETERANGAN": "Contoh video demo Hot News (YouTube Shorts) — ketuk baris untuk langsung memutar di dalam aplikasi."
+        },
+        {
+          "JUDUL": "Dokumentasi Latihan Bersama & Logistik Korpasgat",
+          "LINK VIDEO": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+          "TIPE": "YouTube Video",
+          "TANGGAL": "18/12/2026",
+          "KETERANGAN": "Contoh video demo Hot News (Video biasa aspect-video) — mendukung tombol Buka di YouTube, Salin/Kirim WA, dan Hapus."
         }
       ]
     };
@@ -1590,6 +1599,11 @@
       const rowUnitKey = isUnitRielTab(currentTab) ? findRowUnitColumnKey(rows) : "";
 
       const filtered = (rows || []).filter(row => {
+        // Khusus tab HOT NEWS: abaikan baris header judul / duplikat header dari Google Sheet
+        if (currentTab === "HOT NEWS" && isHotNewsHeaderRow(row)) {
+          return false;
+        }
+
         if (isUnitRielTab(currentTab) && selectedUnitFilter) {
           if (rowUnitKey) {
             const rowUnitVal = String(row[rowUnitKey] || "").trim();
@@ -1611,6 +1625,49 @@
         countEl.textContent = `${filtered.length} data tampil`;
       }
       renderTableRows(filtered);
+    }
+
+    function isHotNewsHeaderRow(row) {
+      if (!row || typeof row !== "object") return false;
+      const entries = Object.entries(row);
+      if (entries.length === 0) return false;
+
+      const headerTokens = new Set([
+        "JUDUL", "JUDUL VIDEO", "JUDUL BERITA", "HEADER", "NO", "NO.", "NAMA",
+        "LINK", "LINK VIDEO", "URL", "TIPE", "TANGGAL", "TGL", "KETERANGAN", "KET"
+      ]);
+
+      const firstNonEmpty = entries
+        .map(([, v]) => String(v ?? "").trim().toUpperCase())
+        .find(v => v !== "");
+
+      if (!firstNonEmpty) return true;
+
+      // Cek apakah kolom judul / kolom pertama berisi kata kunci header
+      const titleCandidate = String(
+        row["JUDUL"] ?? row["JUDUL VIDEO"] ?? row["JUDUL BERITA"] ?? ""
+      ).trim().toUpperCase();
+
+      if (titleCandidate && headerTokens.has(titleCandidate)) {
+        return true;
+      }
+
+      if (headerTokens.has(firstNonEmpty)) {
+        // Jika nilai pertama adalah kata kunci header dan tidak ada tautan YouTube/HTTP valid, anggap sebagai baris header
+        const hasUrl = entries.some(([, v]) => /https?:\/\//i.test(String(v ?? "")));
+        if (!hasUrl) return true;
+      }
+
+      // Cek apakah minimal 2 kolom nilainya persis sama dengan nama kolom (header duplikat dari Google Sheet)
+      let matchHeaderCount = 0;
+      for (const [k, v] of entries) {
+        const keyUp = k.trim().toUpperCase();
+        const valUp = String(v ?? "").trim().toUpperCase();
+        if (keyUp && valUp && keyUp === valUp) {
+          matchHeaderCount++;
+        }
+      }
+      return matchHeaderCount >= 2;
     }
 
     function escapeHtml(str) {
@@ -1872,7 +1929,7 @@
         if (filledEntries.length === 0) return;
 
         const { titleKey, titleText, subtitleText } = extractRowSummary(row, idx);
-        const rowNumber = currentTab === "ARSIP"
+        const rowNumber = (currentTab === "ARSIP" || currentTab === "HOT NEWS")
           ? String(idx + 1)
           : ((row["NO"] && String(row["NO"]).trim() !== "") ? String(row["NO"]).trim() : String(idx + 1));
         const photoInfo = currentTab === "HOT NEWS" ? null : extractRowPhotoInfo(row);
@@ -1899,8 +1956,11 @@
         }
 
         const detailRowsHtml = allEntries
-          .filter(([k]) => {
+          .filter(([k], colIdx) => {
             const upperK = k.trim().toUpperCase();
+            if (currentTab === "HOT NEWS" && colIdx >= 2 && colIdx <= 9) {
+              return false;
+            }
             if (currentTab === "BATA LOG SAT" && (upperK === "FOTO" || upperK === "PHOTO" || upperK === "IMAGE")) {
               return false;
             }
@@ -1912,7 +1972,7 @@
             }
             return true;
           })
-          .map(([k, v]) => {
+          .map(([k, v], mappedIdx) => {
             const valStr = (v !== null && v !== undefined && String(v).trim() !== "") ? String(v).trim() : "-";
             const upperK = k.trim().toUpperCase();
             const isUrl = valStr.startsWith("http://") || valStr.startsWith("https://");
@@ -1921,6 +1981,13 @@
               upperK.includes("TELP") || upperK.includes("TELEPON") || upperK.includes("HP") || upperK.includes("WA")
             );
             const inlineWaUrl = isBataPhoneField ? buildWaLink(valStr) : "";
+
+            // Khusus tab HOT NEWS: tampilkan label Kolom A sebagai "JUDUL" dan Kolom B sebagai "LINK"
+            let displayLabel = k;
+            if (currentTab === "HOT NEWS") {
+              if (mappedIdx === 0) displayLabel = "JUDUL";
+              else if (mappedIdx === 1) displayLabel = "LINK";
+            }
 
             let valueHtml = escapeHtml(valStr);
             if (isUrl && !isPhotoField) {
@@ -1938,7 +2005,7 @@
 
             return `
               <div class="data-row">
-                <span class="data-label">${escapeHtml(k)}</span>
+                <span class="data-label">${escapeHtml(displayLabel)}</span>
                 <span class="data-value">${valueHtml}</span>
               </div>
             `;
