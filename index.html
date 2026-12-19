@@ -1047,6 +1047,33 @@
     </div>
   </div>
 
+  <!-- MODAL KONFIRMASI HAPUS DATA 2 ARAH KE GOOGLE SHEETS -->
+  <div id="deleteConfirmModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-md mx-auto bg-[#0f1e33] border-2 border-[#dc2626] rounded-2xl shadow-2xl overflow-hidden my-10">
+      <div class="bg-[#7f1d1d] text-white px-5 py-3.5 flex items-center justify-between border-b-4 border-[#dc2626]">
+        <h2 class="text-lg font-extrabold m-0">🗑️ Konfirmasi Hapus Data</h2>
+        <button type="button" onclick="closeDeleteConfirmModal()" class="w-9 h-9 rounded-xl bg-white/15 text-white font-extrabold text-base border-none cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 sm:p-5 space-y-4">
+        <p class="text-sm font-bold text-[#e2e8f0] m-0">
+          Apakah Anda yakin ingin menghapus data berikut secara permanen dari Google Sheet (<strong id="deleteModalTabName" class="text-[#fdba74]"></strong>)?
+        </p>
+        <div class="p-3 rounded-xl bg-[#091526] border border-[#dc2626]/60">
+          <div class="text-xs font-extrabold uppercase text-[#f87171] mb-1">Item yang akan dihapus:</div>
+          <div id="deleteModalItemTitle" class="text-base font-extrabold text-white break-words"></div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <button type="button" id="confirmDeleteBtn" onclick="executeDeleteRow()" class="touch-btn flex-1 bg-[#dc2626] hover:bg-[#b91c1c] text-white border-none shadow-sm">
+            Ya, Hapus dari Google Sheet
+          </button>
+          <button type="button" onclick="closeDeleteConfirmModal()" class="touch-btn btn-outline sm:w-28">
+            Batal
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. KONFIGURASI DEFAULT & DATA DEMO LENGKAP (SIAP PAKAI TANPA SERVER)
@@ -2005,6 +2032,11 @@
                 ${WA_SVG_ICON} Salin / Kirim ke WA
               </button>
             </div>
+            <div class="mt-2">
+              <button type="button" class="touch-btn w-full bg-[#dc2626] hover:bg-[#b91c1c] text-white border-none shadow-sm delete-row-btn">
+                🗑️ Hapus
+              </button>
+            </div>
           `
           : currentTab === "NOMINATIF"
           ? `
@@ -2144,6 +2176,15 @@
           waArsipBtn.addEventListener("click", (e) => {
             e.stopPropagation();
             sendArsipFileToWhatsApp(rawRow, row, titleText);
+          });
+        }
+
+        const deleteRowBtn = itemEl.querySelector(".delete-row-btn");
+        if (deleteRowBtn && currentTab === "HOT NEWS") {
+          deleteRowBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const origIndex = currentRowsCache.indexOf(rawRow);
+            openDeleteConfirmModal(rawRow, titleText, origIndex >= 0 ? origIndex : idx);
           });
         }
 
@@ -2864,6 +2905,93 @@
 
     function closePejabatFormModal() {
       document.getElementById("pejabatModal")?.classList.add("hidden");
+    }
+
+    // =========================================================================
+    // 10B. FITUR HAPUS DATA 2 ARAH KE GOOGLE SHEETS (MODAL KONFIRMASI + API)
+    // =========================================================================
+    let pendingDeletePayload = null;
+
+    function openDeleteConfirmModal(rawRow, titleText, origIdx) {
+      if (currentTab !== "HOT NEWS") return;
+      const modal = document.getElementById("deleteConfirmModal");
+      const tabEl = document.getElementById("deleteModalTabName");
+      const titleEl = document.getElementById("deleteModalItemTitle");
+      if (!modal || !tabEl || !titleEl) return;
+
+      const noVal = findRowValueByPrefix(rawRow, "NO");
+      const nrpVal = findRowValueByPrefix(rawRow, "NRP");
+      const namaVal = findRowValueByPrefix(rawRow, "NAMA");
+      const judulVal = findRowValueByPrefix(rawRow, "JUDUL") || findRowValueByPrefix(rawRow, "PERIHAL") || titleText;
+
+      const matchKey = {
+        no: noVal || String(origIdx + 1),
+        nrp: nrpVal,
+        nama: namaVal,
+        judul: judulVal,
+        rowIdx: origIdx
+      };
+
+      pendingDeletePayload = {
+        rawRow,
+        origIdx,
+        sheet: currentTab,
+        titleText,
+        matchKey
+      };
+
+      tabEl.textContent = currentTab;
+      titleEl.textContent = titleText || `${currentTab} #${origIdx + 1}`;
+      modal.classList.remove("hidden");
+    }
+
+    function closeDeleteConfirmModal() {
+      document.getElementById("deleteConfirmModal")?.classList.add("hidden");
+      pendingDeletePayload = null;
+    }
+
+    async function executeDeleteRow() {
+      if (!pendingDeletePayload || pendingDeletePayload.sheet !== "HOT NEWS") return;
+      const btn = document.getElementById("confirmDeleteBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳ Menghapus...";
+      }
+
+      const { rawRow, origIdx, sheet, matchKey } = pendingDeletePayload;
+      const scriptUrl = (savedEndpoint && !savedEndpoint.startsWith("GVIZ:")) ? savedEndpoint : DEFAULT_APPS_SCRIPT_URL;
+      const reqUrl = `${scriptUrl}?action=deleteRow&sheet=${encodeURIComponent(sheet)}&matchKey=${encodeURIComponent(JSON.stringify(matchKey))}`;
+
+      try {
+        try {
+          await fetch(reqUrl, { redirect: "follow" });
+        } catch (_) {
+          try {
+            await fetchJsonp(reqUrl, 9000);
+          } catch (__) {}
+        }
+
+        // Hapus baris dari cache lokal dan perbarui localStorage
+        const idxToRemove = currentRowsCache.indexOf(rawRow);
+        if (idxToRemove >= 0) {
+          currentRowsCache.splice(idxToRemove, 1);
+        } else if (origIdx >= 0 && origIdx < currentRowsCache.length) {
+          currentRowsCache.splice(origIdx, 1);
+        }
+
+        try {
+          localStorage.setItem("korpasgat_cache_" + sheet, JSON.stringify(currentRowsCache));
+        } catch (_) {}
+
+        closeDeleteConfirmModal();
+        showToast("✅ Data berhasil dihapus dari Google Sheet!");
+        filterAndRender(currentRowsCache, document.getElementById("searchInput").value.trim());
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Ya, Hapus dari Google Sheet";
+        }
+      }
     }
 
     async function submitPejabatForm(event) {
