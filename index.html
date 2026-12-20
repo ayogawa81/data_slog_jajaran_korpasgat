@@ -1503,12 +1503,15 @@
       const computedUsia = (existingUsia && String(existingUsia[1] || "").trim() && existingUsia[1] !== "-") ? existingUsia[1] : calculateAgeFromDob(dobEntry ? dobEntry[1] : "");
       const normalized = {};
       let hasInsertedUsia = false;
+      let passedCatatan = false;
       entries.forEach(([k, v]) => {
+        if (passedCatatan) return;
         const upperKey = k.trim().toUpperCase();
         if (!upperKey || upperKey.startsWith("KOLOM_") || upperKey === "HEADER") return;
         if (upperKey === "USIA") { normalized["USIA"] = computedUsia; hasInsertedUsia = true; return; }
         normalized[k.trim()] = String(v ?? "").trim() || "-";
         if (upperKey === "TANGGAL LAHIR" && !hasInsertedUsia) { normalized["USIA"] = computedUsia; hasInsertedUsia = true; }
+        if (upperKey === "CATATAN") passedCatatan = true;
       });
       if (!hasInsertedUsia && computedUsia !== "-") normalized["USIA"] = computedUsia;
       return normalized;
