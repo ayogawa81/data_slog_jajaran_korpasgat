@@ -608,8 +608,9 @@
       <div class="flex items-center gap-2 flex-wrap">
         <span class="font-extrabold text-[#93c5fd] text-xs sm:text-sm">🌐 Status:</span>
         <span id="modeBadge" class="mode-badge badge-live">● Terhubung Online</span>
+        <span id="schemaBadge" class="hidden text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50"></span>
       </div>
-      <button type="button" class="touch-btn btn-outline !min-h-[36px] !px-3 !py-1.5 !text-xs sm:!text-sm" onclick="loadTabData()" title="Muat Ulang Data Online">
+      <button type="button" class="touch-btn btn-outline !min-h-[36px] !px-3 !py-1.5 !text-xs sm:!text-sm" onclick="loadTabData(true)" title="Muat Ulang Data Online">
         🔄 Segarkan
       </button>
     </section>
@@ -950,7 +951,6 @@
       ARSIP: ["ARSIP", "HOT NEWS"]
     };
 
-    // Data contoh untuk pratinjau antarmuka saat endpoint Apps Script tidak dapat dijangkau sandbox
     const DEMO_DATA = {
       "NOMINATIF": [
         { "NO": "1", "NAMA": "Budi Santoso, S.T.", "PANGKAT": "Letkol Kal", "NRP": "528412", "TANGGAL LAHIR": "14/05/1984", "JABATAN": "Pabandya Bekum Slog", "SATUAN": "Mako Korpasgat", "NO TELP": "081234567890" },
@@ -1011,6 +1011,42 @@
         : DEFAULT_APPS_SCRIPT_URL;
     }
 
+    function collectHeadersFromRows(rows) {
+      const headers = [];
+      const seen = new Set();
+      (rows || []).forEach(r => {
+        if (!r || typeof r !== "object") return;
+        Object.keys(r).forEach(k => {
+          const clean = String(k || "").trim();
+          if (!clean || clean.startsWith("_")) return;
+          const upper = clean.toUpperCase();
+          if (!seen.has(upper)) {
+            seen.add(upper);
+            headers.push(clean);
+          }
+        });
+      });
+      return headers;
+    }
+
+    function detectNewColumns(prevRows, nextRows) {
+      const prevSet = new Set(collectHeadersFromRows(prevRows).map(h => h.toUpperCase()));
+      if (!prevSet.size) return [];
+      return collectHeadersFromRows(nextRows).filter(h => !prevSet.has(h.toUpperCase()));
+    }
+
+    function updateSchemaBadge(newCols) {
+      const badge = document.getElementById("schemaBadge");
+      if (!badge) return;
+      if (Array.isArray(newCols) && newCols.length > 0) {
+        badge.textContent = `+${newCols.length} Kolom Baru: ${newCols.slice(0, 3).join(", ")}`;
+        badge.classList.remove("hidden");
+      } else {
+        badge.textContent = "";
+        badge.classList.add("hidden");
+      }
+    }
+
     function isUnitRielTab(tabName) {
       return (
         tabName === "SENMU RIEL" ||
@@ -1028,8 +1064,9 @@
     function findRowUnitColumnKey(rows) {
       if (!rows || !rows.length || currentTab === "SENMU RIEL" || currentTab === "ALPALSUS RIEL") return "";
       const unitColCandidates = ["HAK PAKE", "HAK PAKAI", "SATUAN", "NAMA SATUAN", "KESATUAN", "SAT", "LOKASI", "PENEMPATAN"];
+      const allKeys = collectHeadersFromRows(rows);
       for (const cand of unitColCandidates) {
-        const hitKey = Object.keys(rows[0]).find(k => k.trim().toUpperCase() === cand);
+        const hitKey = allKeys.find(k => k.trim().toUpperCase() === cand);
         if (hitKey) {
           const sampleVals = rows.map(r => String(r[hitKey] || "").trim().toUpperCase()).filter(v => v && v !== "-");
           const isMeasureOnly = sampleVals.length > 0 && sampleVals.every(v => ["UNIT", "BUAH", "SET", "PCK", "BTR", "DUS", "BH", "EA", "PSG", "LTR", "KG", "ROLL", "LEMBAR", "LBR"].includes(v));
@@ -1089,11 +1126,11 @@
           "RUSAK BERAT", "KONDISI", "KET", "KETERANGAN", "MEREK RANMOR", "NO PLAT BARU", "NO PLAT LAMA",
           "NO REG", "NO RANGKA", "NO MESIN", "TAHUN"
         ]);
-        const allHeaderKeys = new Set();
-        (rows || []).forEach(r => Object.keys(r).forEach(k => allHeaderKeys.add(k)));
+        const allHeaderKeys = collectHeadersFromRows(rows);
         allHeaderKeys.forEach(k => {
           const upper = k.trim().toUpperCase();
-          if (!upper || nonUnitHeaders.has(upper) || upper.startsWith("KOLOM_") || upper === "HEADER" || isMeasureUnitColumn(k, rows)) return;
+          if (!upper || upper.startsWith("KOLOM_") || upper === "HEADER") return;
+          if (nonUnitHeaders.has(upper) || isMeasureUnitColumn(k, rows)) return;
           if ((rows || []).some(r => hasPositiveStock(r[k]))) unitSet.add(k.trim());
         });
       }
@@ -1163,7 +1200,7 @@
       box.textContent = msg;
       box.classList.add("show");
       clearTimeout(box._timer);
-      box._timer = setTimeout(() => box.classList.remove("show"), 3400);
+      box._timer = setTimeout(() => box.classList.remove("show"), 3600);
     }
 
     function updateModeBadge() {
@@ -1180,6 +1217,7 @@
       const tabs = CATEGORY_TABS[catKey] || ["NOMINATIF"];
       currentTab = tabs[0];
       selectedUnitFilter = "";
+      updateSchemaBadge([]);
       renderSubtabs();
       loadTabData();
     }
@@ -1196,6 +1234,7 @@
         btn.onclick = () => {
           currentTab = tabName;
           selectedUnitFilter = "";
+          updateSchemaBadge([]);
           renderSubtabs();
           loadTabData();
         };
@@ -1256,12 +1295,12 @@
     }
 
     async function fetchAppsScriptSingleName(sheetName, query) {
-      const reqUrl = `${getActiveScriptUrl()}?sheet=${encodeURIComponent(sheetName)}&q=${encodeURIComponent(query || "")}`;
+      const reqUrl = `${getActiveScriptUrl()}?sheet=${encodeURIComponent(sheetName)}&q=${encodeURIComponent(query || "")}&_t=${Date.now()}`;
       const fetchAttempt = (async () => {
         const controller = new AbortController();
         const t = setTimeout(() => controller.abort(), 5000);
         try {
-          const res = await fetch(reqUrl, { redirect: "follow", signal: controller.signal });
+          const res = await fetch(reqUrl, { redirect: "follow", cache: "no-store", signal: controller.signal });
           const data = await res.json();
           if (data && data.status === "ok" && Array.isArray(data.rows)) return data.rows;
           throw new Error(data?.message || "Invalid response");
@@ -1278,13 +1317,20 @@
     }
 
     async function loadFromGoogleViz(sheetId, sheetName) {
-      const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheetName)}`;
-      const res = await fetch(url);
+      const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheetName)}&_t=${Date.now()}`;
+      const res = await fetch(url, { cache: "no-store" });
       const rawText = await res.text();
       const jsonMatch = rawText.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);/);
       if (!jsonMatch) throw new Error("Format GViz tidak valid");
       const table = JSON.parse(jsonMatch[1]).table;
-      const cols = (table.cols || []).map((c, idx) => (c.label || c.id || `KOLOM_${idx + 1}`).trim());
+      const seenCols = new Map();
+      const cols = (table.cols || []).map((c, idx) => {
+        const base = (c.label || c.id || `KOLOM_${idx + 1}`).trim() || `KOLOM_${idx + 1}`;
+        const upper = base.toUpperCase();
+        const count = (seenCols.get(upper) || 0) + 1;
+        seenCols.set(upper, count);
+        return count > 1 ? `${base} (${count})` : base;
+      });
       return (table.rows || []).map(r => {
         const obj = {};
         cols.forEach((colName, idx) => {
@@ -1295,23 +1341,25 @@
       }).filter(obj => Object.values(obj).some(v => String(v).trim() !== ""));
     }
 
-    async function loadTabData() {
+    async function loadTabData(forceFresh = false) {
       const container = document.getElementById("cardsContainer");
       const query = document.getElementById("searchInput").value.trim();
       visibleLimit = 100;
 
       let cachedRows = null;
-      try {
-        const rawCache = localStorage.getItem("korpasgat_cache_" + currentTab);
-        if (rawCache) cachedRows = JSON.parse(rawCache);
-      } catch (_) {}
+      if (!forceFresh) {
+        try {
+          const rawCache = localStorage.getItem("korpasgat_cache_" + currentTab);
+          if (rawCache) cachedRows = JSON.parse(rawCache);
+        } catch (_) {}
+      }
 
       if (cachedRows && Array.isArray(cachedRows) && cachedRows.length > 0) {
         currentRowsCache = cachedRows;
         populateUnitDropdown(currentRowsCache);
         filterAndRender(currentRowsCache, query);
       } else {
-        container.innerHTML = `<div class="result-card"><div class="result-card-title">⏳ Memuat Data ${escapeHtml(currentTab)}...</div><div class="data-value text-[#94a3b8]">Mengambil data terbaru dari server Google Sheet...</div></div>`;
+        container.innerHTML = `<div class="result-card"><div class="result-card-title">⏳ Memuat Data ${escapeHtml(currentTab)}...</div><div class="data-value text-[#94a3b8]">Mengambil struktur &amp; data terbaru dari server Google Sheet...</div></div>`;
       }
 
       const candidates = getSheetNameCandidates(currentTab);
@@ -1332,12 +1380,17 @@
       }
 
       if (loadedRows) {
+        const newCols = detectNewColumns(cachedRows || currentRowsCache, loadedRows);
         isLiveMode = true;
         updateModeBadge();
+        updateSchemaBadge(newCols);
         currentRowsCache = loadedRows;
         try { localStorage.setItem("korpasgat_cache_" + currentTab, JSON.stringify(loadedRows)); } catch (_) {}
         populateUnitDropdown(currentRowsCache);
         filterAndRender(currentRowsCache, query);
+        if (newCols.length > 0) {
+          showToast(`🆕 Kolom baru terdeteksi di ${currentTab}: ${newCols.join(", ")}`);
+        }
       } else {
         isLiveMode = false;
         updateModeBadge();
@@ -1375,7 +1428,7 @@
       const q = (query || "").toLowerCase().trim();
       const rowUnitKey = isUnitRielTab(currentTab) ? findRowUnitColumnKey(rows) : "";
       const isAlpalsusOrSenmu = ["ALPALSUS RIEL", "ALPALSUS TOTAL", "SENMU RIEL", "SENMU TOTAL"].includes(currentTab);
-      const filtered = (rows || []).filter((row, idx) => {
+      const filtered = (rows || []).filter((row) => {
         if (currentTab === "HOT NEWS" && isHotNewsHeaderRow(row)) return false;
         if (isAlpalsusOrSenmu && isAlpalsusSenmuHeaderRow(row)) return false;
         if (isUnitRielTab(currentTab) && selectedUnitFilter) {
@@ -1496,22 +1549,27 @@
         });
         return cleaned;
       }
-      if (currentTab !== "NOMINATIF") return row;
+      if (currentTab !== "NOMINATIF") {
+        const cleaned = {};
+        Object.entries(row).forEach(([k, v]) => {
+          const upperKey = k.trim().toUpperCase();
+          if (!upperKey || k.startsWith("_") || upperKey === "HEADER") return;
+          cleaned[k.trim()] = String(v ?? "").trim() || "-";
+        });
+        return cleaned;
+      }
       const entries = Object.entries(row);
       const dobEntry = entries.find(([k]) => k.trim().toUpperCase() === "TANGGAL LAHIR");
       const existingUsia = entries.find(([k]) => k.trim().toUpperCase() === "USIA");
       const computedUsia = (existingUsia && String(existingUsia[1] || "").trim() && existingUsia[1] !== "-") ? existingUsia[1] : calculateAgeFromDob(dobEntry ? dobEntry[1] : "");
       const normalized = {};
       let hasInsertedUsia = false;
-      let passedCatatan = false;
       entries.forEach(([k, v]) => {
-        if (passedCatatan) return;
         const upperKey = k.trim().toUpperCase();
-        if (!upperKey || upperKey.startsWith("KOLOM_") || upperKey === "HEADER") return;
+        if (!upperKey || k.startsWith("_") || upperKey.startsWith("KOLOM_") || upperKey === "HEADER") return;
         if (upperKey === "USIA") { normalized["USIA"] = computedUsia; hasInsertedUsia = true; return; }
         normalized[k.trim()] = String(v ?? "").trim() || "-";
         if (upperKey === "TANGGAL LAHIR" && !hasInsertedUsia) { normalized["USIA"] = computedUsia; hasInsertedUsia = true; }
-        if (upperKey === "CATATAN") passedCatatan = true;
       });
       if (!hasInsertedUsia && computedUsia !== "-") normalized["USIA"] = computedUsia;
       return normalized;
@@ -1739,7 +1797,7 @@
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     }
 
-    function extractAllArsipFileAssets(rawRow, cleanRow) {
+    function extractAllArsipFileAssets(rawRow) {
       const assets = [];
       const localDataUrl = rawRow._LOCAL_FILE_DATA_URL || "";
       const localFileName = rawRow._LOCAL_FILE_NAME || "";
@@ -1769,7 +1827,6 @@
         const isDocVal = rawVal.includes("http") || rawVal.includes("ARSIP_FILES_/") || /\.(pdf|jpg|jpeg|png|doc|docx|xls|xlsx)/i.test(rawVal);
         if (!isDocCol && !isDocVal) return;
 
-        // Pisahkan jika di dalam 1 kolom DOKUMEN terdapat banyak file (dipisah koma, titik koma, atau baris baru)
         const parts = rawVal.split(/[\n,;]+/).map(s => s.trim()).filter(s => s && s !== "-");
         parts.forEach((val, partIdx) => {
           const driveUrl = val.startsWith("http") ? val : "";
@@ -1801,8 +1858,8 @@
       return assets;
     }
 
-    function extractArsipFileAsset(rawRow, cleanRow) {
-      const list = extractAllArsipFileAssets(rawRow, cleanRow);
+    function extractArsipFileAsset(rawRow) {
+      const list = extractAllArsipFileAssets(rawRow);
       return list.length > 0 ? list[0] : null;
     }
 
@@ -1842,7 +1899,7 @@
     }
 
     async function resolveArsipBinaryFile(rawRow, cleanRow, targetAsset) {
-      const asset = targetAsset || extractArsipFileAsset(rawRow, cleanRow);
+      const asset = targetAsset || extractArsipFileAsset(rawRow);
       if (!asset) return null;
       if (asset.localDataUrl) return { blob: dataUrlToBlob(asset.localDataUrl), fileName: asset.fileName, mimeType: asset.fileType || "application/pdf" };
       const fetched = await fetchRealArsipFileFromScript(asset.rawDocPath || asset.driveId, "download");
@@ -1851,7 +1908,7 @@
 
     async function openArsipPreviewModal(rawRow, cleanRow, title, targetAsset) {
       const modal = document.getElementById("arsipPreviewModal"), bodyEl = document.getElementById("arsipPreviewBody");
-      const asset = targetAsset || extractArsipFileAsset(rawRow, cleanRow);
+      const asset = targetAsset || extractArsipFileAsset(rawRow);
       document.getElementById("previewModalTitle").textContent = asset ? `${title} (${asset.colLabel})` : title;
       bodyEl.innerHTML = `<div class="p-6 text-center rounded-xl bg-[#091526] border-2 border-[#233b5c]"><div class="font-extrabold text-[#93c5fd] text-lg">⏳ Memuat Preview File...</div></div>`;
       modal.classList.remove("hidden");
@@ -1927,10 +1984,7 @@
     async function submitArsipForm(event) {
       event.preventDefault();
       const btn = document.getElementById("arsipSubmitBtn");
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = "⏳ Menyimpan Arsip...";
-      }
+      if (btn) { btn.disabled = true; btn.textContent = "⏳ Menyimpan Arsip..."; }
 
       const driveInput = document.getElementById("af_DRIVE_URL").value.trim();
       const newArsipRow = {
@@ -1950,10 +2004,7 @@
 
       if (!isLiveMode) {
         currentRowsCache.unshift(newArsipRow);
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = "💾 Simpan Arsip Surat";
-        }
+        if (btn) { btn.disabled = false; btn.textContent = "💾 Simpan Arsip Surat"; }
         closeArsipFormModal();
         showToast("✅ Arsip ditambahkan ke tampilan pratinjau!");
         filterAndRender(currentRowsCache, document.getElementById("searchInput").value.trim());
@@ -1966,15 +2017,8 @@
         if (!pendingArsipUploadFile) {
           const reqUrl = `${scriptUrl}?action=saveArsip&data=${encodeURIComponent(JSON.stringify(newArsipRow))}`;
           let resJson = null;
-          try {
-            const res = await fetch(reqUrl, { redirect: "follow" });
-            resJson = await res.json();
-          } catch (_) {
-            resJson = await fetchJsonp(reqUrl, 15000);
-          }
-          if (!resJson || resJson.status !== "ok") {
-            errMsg = resJson?.message || "Server tidak merespons sukses.";
-          }
+          try { resJson = await (await fetch(reqUrl, { redirect: "follow" })).json(); } catch (_) { resJson = await fetchJsonp(reqUrl, 15000); }
+          if (!resJson || resJson.status !== "ok") errMsg = resJson?.message || "Server tidak merespons sukses.";
         } else {
           const res = await fetch(scriptUrl, {
             method: "POST",
@@ -1983,39 +2027,25 @@
             body: JSON.stringify({
               action: "saveArsip",
               data: newArsipRow,
-              file: {
-                fileName: pendingArsipUploadFile.fileName,
-                mimeType: pendingArsipUploadFile.mimeType,
-                base64: pendingArsipUploadFile.base64
-              }
+              file: { fileName: pendingArsipUploadFile.fileName, mimeType: pendingArsipUploadFile.mimeType, base64: pendingArsipUploadFile.base64 }
             })
           });
           const text = await res.text();
           let resJson = null;
-          try {
-            resJson = JSON.parse(text);
-          } catch (_) {}
-          if (resJson && resJson.status === "error") {
-            errMsg = resJson.message || "Gagal menyimpan arsip di Google Sheet.";
-          }
+          try { resJson = JSON.parse(text); } catch (_) {}
+          if (resJson && resJson.status === "error") errMsg = resJson.message || "Gagal menyimpan arsip di Google Sheet.";
         }
       } catch (err) {
         errMsg = err?.message || "Gagal menghubungi Google Apps Script.";
       }
 
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = "💾 Simpan Arsip Surat";
-      }
-      if (errMsg) {
-        showToast(`⚠️ ${errMsg}`);
-        return;
-      }
+      if (btn) { btn.disabled = false; btn.textContent = "💾 Simpan Arsip Surat"; }
+      if (errMsg) { showToast(`⚠️ ${errMsg}`); return; }
 
       closeArsipFormModal();
       showToast("✅ Arsip tersimpan! Memuat ulang data Google Sheet...");
       try { localStorage.removeItem("korpasgat_cache_ARSIP"); } catch (_) {}
-      await loadTabData();
+      await loadTabData(true);
     }
 
     function extractYouTubeVideoId(url) {
@@ -2079,48 +2109,26 @@
 
       const scriptUrl = getActiveScriptUrl();
       const reqUrl = `${scriptUrl}?action=saveHotNews&data=${encodeURIComponent(JSON.stringify(newHotNewsRow))}`;
-      let saveRes = null;
-      let errMsg = "";
-
+      let saveRes = null, errMsg = "";
       try {
         try {
-          const res = await fetch(scriptUrl, {
-            method: "POST",
-            redirect: "follow",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({
-              action: "saveHotNews",
-              data: newHotNewsRow
-            })
-          });
-          const text = await res.text();
-          saveRes = JSON.parse(text);
+          const res = await fetch(scriptUrl, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "saveHotNews", data: newHotNewsRow }) });
+          saveRes = JSON.parse(await res.text());
         } catch (_) {
-          try {
-            const res = await fetch(reqUrl, { redirect: "follow" });
-            saveRes = await res.json();
-          } catch (_) {
-            saveRes = await fetchJsonp(reqUrl, 12000);
-          }
+          try { saveRes = await (await fetch(reqUrl, { redirect: "follow" })).json(); } catch (_) { saveRes = await fetchJsonp(reqUrl, 12000); }
         }
-
-        if (!saveRes || saveRes.status !== "ok") {
-          errMsg = saveRes?.message || "Server Google Apps Script tidak mengembalikan status ok.";
-        }
+        if (!saveRes || saveRes.status !== "ok") errMsg = saveRes?.message || "Server Google Apps Script tidak mengembalikan status ok.";
       } catch (err) {
         errMsg = err?.message || "Gagal terhubung ke Google Sheet.";
       }
 
       if (btn) { btn.disabled = false; btn.textContent = "💾 Simpan Video Hot News"; }
-      if (errMsg) {
-        showToast(`⚠️ ${errMsg}`);
-        return;
-      }
+      if (errMsg) { showToast(`⚠️ ${errMsg}`); return; }
 
       closeHotNewsFormModal();
       showToast("✅ Video Hot News berhasil tersimpan di Google Sheet!");
       try { localStorage.removeItem("korpasgat_cache_HOT NEWS"); } catch (_) {}
-      await loadTabData();
+      await loadTabData(true);
     }
 
     function findRowValueByPrefix(rowObj, prefix) {
@@ -2149,18 +2157,12 @@
       const payloadData = { "NAMA": kf_NAMA.value.trim(), "PANGKAT": kf_PANGKAT.value.trim(), "NRP": kf_NRP.value.trim(), "JABATAN": kf_JABATAN.value.trim(), "NO TELP": kf_NO_TELP.value.trim(), "TUTUP KEPALA": kf_TUTUP_KEPALA.value.trim(), "BAJU PDH": kf_BAJU_PDH.value.trim(), "CELANA PDH": kf_CELANA_PDH.value.trim(), "T-SHIRT": kf_T_SHIRT.value.trim(), "PDL TNI": kf_PDL_TNI.value.trim(), "PAKAIAN OLGA": kf_PAKAIAN_OLGA.value.trim(), "TUTUP KAKI": kf_TUTUP_KAKI.value.trim(), "SEPATU PDL": kf_SEPATU_PDL.value.trim() };
 
       if (!isLiveMode) {
-        if (mode === "add") {
-          currentRowsCache.push({ NO: String(currentRowsCache.length + 1), ...payloadData });
-        } else {
+        if (mode === "add") currentRowsCache.push({ NO: String(currentRowsCache.length + 1), ...payloadData });
+        else {
           const mk = JSON.parse(matchKey || "{}");
-          if (typeof mk.rowIdx === "number" && currentRowsCache[mk.rowIdx]) {
-            currentRowsCache[mk.rowIdx] = { ...currentRowsCache[mk.rowIdx], ...payloadData };
-          }
+          if (typeof mk.rowIdx === "number" && currentRowsCache[mk.rowIdx]) currentRowsCache[mk.rowIdx] = { ...currentRowsCache[mk.rowIdx], ...payloadData };
         }
-        closeKaporFormModal();
-        showToast("✅ Data Kapor diperbarui di mode pratinjau!");
-        filterAndRender(currentRowsCache, document.getElementById("searchInput").value.trim());
-        return;
+        closeKaporFormModal(); showToast("✅ Data Kapor diperbarui di mode pratinjau!"); filterAndRender(currentRowsCache, document.getElementById("searchInput").value.trim()); return;
       }
 
       const reqUrl = `${getActiveScriptUrl()}?action=saveKapor&mode=${encodeURIComponent(mode)}&matchKey=${encodeURIComponent(matchKey)}&data=${encodeURIComponent(JSON.stringify(payloadData))}`;
@@ -2168,7 +2170,7 @@
         let saveRes;
         try { saveRes = await (await fetch(reqUrl, { redirect: "follow" })).json(); } catch (_) { saveRes = await fetchJsonp(reqUrl, 12000); }
         if (saveRes?.status === "error") { showToast(`⚠️ ${saveRes.message}`); return; }
-        closeKaporFormModal(); showToast("✅ Data Kapor berhasil diperbarui!"); await loadTabData();
+        closeKaporFormModal(); showToast("✅ Data Kapor berhasil diperbarui!"); await loadTabData(true);
       } catch (_) { showToast("⚠️ Gagal menyinkronkan data Kapor."); }
     }
 
@@ -2190,18 +2192,12 @@
       const payloadData = { "NO": pf_NO.value.trim(), "NAMA": pf_NAMA.value.trim(), "PANGKAT": pf_PANGKAT.value.trim(), "JABATAN": pf_JABATAN.value.trim(), "NOMOR LEGALITAS": pf_NOMOR_LEGALITAS.value.trim(), "TAHUN": pf_TAHUN.value.trim() };
 
       if (!isLiveMode) {
-        if (mode === "add") {
-          currentRowsCache.push(payloadData);
-        } else {
+        if (mode === "add") currentRowsCache.push(payloadData);
+        else {
           const mk = JSON.parse(matchKey || "{}");
-          if (typeof mk.rowIdx === "number" && currentRowsCache[mk.rowIdx]) {
-            currentRowsCache[mk.rowIdx] = { ...currentRowsCache[mk.rowIdx], ...payloadData };
-          }
+          if (typeof mk.rowIdx === "number" && currentRowsCache[mk.rowIdx]) currentRowsCache[mk.rowIdx] = { ...currentRowsCache[mk.rowIdx], ...payloadData };
         }
-        closePejabatFormModal();
-        showToast("✅ Data Pejabat diperbarui di mode pratinjau!");
-        filterAndRender(currentRowsCache, document.getElementById("searchInput").value.trim());
-        return;
+        closePejabatFormModal(); showToast("✅ Data Pejabat diperbarui di mode pratinjau!"); filterAndRender(currentRowsCache, document.getElementById("searchInput").value.trim()); return;
       }
 
       const reqUrl = `${getActiveScriptUrl()}?action=savePejabat&mode=${encodeURIComponent(mode)}&matchKey=${encodeURIComponent(matchKey)}&data=${encodeURIComponent(JSON.stringify(payloadData))}`;
@@ -2209,7 +2205,7 @@
         let saveRes;
         try { saveRes = await (await fetch(reqUrl, { redirect: "follow" })).json(); } catch (_) { saveRes = await fetchJsonp(reqUrl, 9000); }
         if (saveRes?.status === "error") showToast(`⚠️ ${saveRes.message}`);
-        else { closePejabatFormModal(); showToast("✅ Data Pejabat berhasil diperbarui!"); await loadTabData(); }
+        else { closePejabatFormModal(); showToast("✅ Data Pejabat berhasil diperbarui!"); await loadTabData(true); }
       } catch (_) { showToast("⚠️ Gagal menyinkronkan data pejabat."); }
     }
 
