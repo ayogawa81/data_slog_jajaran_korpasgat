@@ -1,8 +1,7 @@
 {
-  "id": "/slog-korpasgat/",
   "name": "SLOG KORPASGAT — Portal Data & Logistik",
   "short_name": "SLOG KORPASGAT",
-  "description": "Portal Data Personel, Materiil, Kapor & Arsip Slog Korpasgat",
+  "description": "Portal Data Personel, Materiil & Arsip Slog Korpasgat",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -14,13 +13,13 @@
       "src": "./icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
       "src": "./icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ]
 }
