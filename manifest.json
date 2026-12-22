@@ -7,20 +7,20 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f5f2eb",
-  "theme_color": "#173325",
+  "background_color": "#07162b",
+  "theme_color": "#0b2545",
   "icons": [
     {
-      "src": "https://placehold.co/192x192/173325/e85d04.png?text=SLOG",
+      "src": "./icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://placehold.co/512x512/173325/e85d04.png?text=SLOG%0AKORPASGAT",
+      "src": "./icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     }
   ]
 }
