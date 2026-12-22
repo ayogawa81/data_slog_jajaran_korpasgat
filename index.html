@@ -9,9 +9,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SLOG KORPASGAT" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
-  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png" />
-  <title>SLOG KORPASGAT — Portal Data &amp; Logistik</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <title>SLOG KORPASGAT — Portal Data & Logistik</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -851,10 +851,12 @@
   <div id="arsipModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
     <div class="max-w-xl mx-auto bg-[#0f1e33] border-2 border-[#2563eb] rounded-2xl shadow-2xl overflow-hidden my-4">
       <div class="bg-[#07162b] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#f97316]">
-        <h2 class="text-xl font-extrabold m-0">Tambah Arsip Surat Baru</h2>
+        <h2 id="arsipModalTitle" class="text-xl font-extrabold m-0">Tambah Arsip Surat Baru</h2>
         <button type="button" onclick="closeArsipFormModal()" class="w-11 h-11 rounded-xl bg-white/15 text-white font-extrabold text-xl border-none cursor-pointer">✕</button>
       </div>
       <form id="arsipForm" class="p-4 sm:p-5 space-y-3" onsubmit="submitArsipForm(event)">
+        <input type="hidden" id="arsipFormMode" value="add" />
+        <input type="hidden" id="arsipMatchKey" value="" />
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div><label class="block font-extrabold text-sm text-[#93c5fd] mb-1">TGL TERIMA / INPUT *</label><input type="text" id="af_TGL" required class="large-input" placeholder="DD/MM/YYYY" /></div>
           <div><label class="block font-extrabold text-sm text-[#93c5fd] mb-1">TGL SURAT *</label><input type="text" id="af_TGL_SURAT" required class="large-input" placeholder="DD/MM/YYYY" /></div>
@@ -865,11 +867,12 @@
         </div>
         <div><label class="block font-extrabold text-sm text-[#93c5fd] mb-1">PERIHAL SURAT *</label><input type="text" id="af_PERIHAL" required class="large-input" /></div>
         <div class="p-3.5 rounded-xl bg-[#091526] border-2 border-dashed border-[#2b4870] space-y-2.5">
-          <label class="block font-extrabold text-sm text-[#93c5fd]">UNGGAH FILE SURAT (PDF, JPG, PNG, DOC, XLS):</label>
-          <input type="file" id="af_FILE" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,application/pdf,image/*" class="w-full text-base font-bold text-[#e2e8f0] file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:font-extrabold file:bg-[#1d4ed8] file:text-white cursor-pointer" onchange="handleArsipFileChange(this)" />
+          <label class="block font-extrabold text-sm text-[#93c5fd]">UNGGAH FILE SURAT — BISA MULTI FILE (PDF, JPG, PNG, DOC, XLS):</label>
+          <input type="file" id="af_FILE" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,application/pdf,image/*" class="w-full text-base font-bold text-[#e2e8f0] file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:font-extrabold file:bg-[#1d4ed8] file:text-white cursor-pointer" onchange="handleArsipFileChange(this)" />
           <div id="af_FILE_INFO" class="text-sm font-bold text-[#38bdf8] hidden"></div>
+          <div id="af_FILE_LIST" class="space-y-1.5 hidden"></div>
           <div>
-            <label class="block font-bold text-xs text-[#94a3b8] mb-1">ATAU TEMPEL TAUTAN GOOGLE DRIVE (OPSIONAL):</label>
+            <label class="block font-bold text-xs text-[#94a3b8] mb-1">ATAU TEMPEL TAUTAN GOOGLE DRIVE (OPSIONAL, PISAHKAN DENGAN KOMA/BARIS BARU):</label>
             <input type="text" id="af_DRIVE_URL" class="large-input !min-h-[48px] !text-base" placeholder="https://drive.google.com/file/d/..." />
           </div>
         </div>
@@ -1674,7 +1677,10 @@
                <button type="button" class="touch-btn w-full bg-[#16a34a] hover:bg-[#15803d] text-white border-none shadow-sm wa-arsip-btn">${WA_SVG_ICON} Kirim File ke WA</button>
                <button type="button" class="touch-btn btn-orange w-full download-arsip-btn">Download Asli</button>
              </div>
-             <div class="mt-2"><button type="button" class="touch-btn w-full bg-[#dc2626] hover:bg-[#b91c1c] text-white border-none shadow-sm delete-row-btn">Hapus</button></div>`
+             <div class="mt-2 grid grid-cols-2 gap-2">
+               <button type="button" class="touch-btn w-full bg-[#1d4ed8] hover:bg-[#1e40af] text-white border-none shadow-sm edit-arsip-btn">Edit Arsip</button>
+               <button type="button" class="touch-btn w-full bg-[#dc2626] hover:bg-[#b91c1c] text-white border-none shadow-sm delete-row-btn">Hapus</button>
+             </div>`
           : currentTab === "HOT NEWS"
           ? `<div class="mt-3 pt-3 border-t-2 border-dashed border-[#28446b] grid grid-cols-1 sm:grid-cols-2 gap-2">
                ${ytInfo ? `<a href="${escapeHtml(ytInfo.originalUrl)}" target="_blank" rel="noopener noreferrer" class="touch-btn w-full no-underline bg-[#dc2626] hover:bg-[#b91c1c] text-white border-none shadow-sm">Buka di YouTube</a>` : ""}
@@ -1739,6 +1745,7 @@
         itemEl.querySelector(".copy-btn")?.addEventListener("click", e => { e.stopPropagation(); copyRowForWhatsApp(row, titleText); });
         itemEl.querySelector(".edit-kapor-btn")?.addEventListener("click", e => { e.stopPropagation(); openKaporFormModal("edit", rawRow, currentRowsCache.indexOf(rawRow)); });
         itemEl.querySelector(".edit-pejabat-btn")?.addEventListener("click", e => { e.stopPropagation(); openPejabatFormModal("edit", rawRow, currentRowsCache.indexOf(rawRow)); });
+        itemEl.querySelector(".edit-arsip-btn")?.addEventListener("click", e => { e.stopPropagation(); openArsipFormModal("edit", rawRow, currentRowsCache.indexOf(rawRow)); });
         itemEl.querySelector(".preview-arsip-btn")?.addEventListener("click", e => { e.stopPropagation(); openArsipPreviewModal(rawRow, row, titleText, arsipAsset); });
         itemEl.querySelectorAll(".preview-arsip-thumb-btn").forEach(btn => {
           btn.addEventListener("click", e => {
@@ -1803,16 +1810,34 @@
 
     function extractAllArsipFileAssets(rawRow) {
       const assets = [];
-      const localDataUrl = rawRow._LOCAL_FILE_DATA_URL || "";
-      const localFileName = rawRow._LOCAL_FILE_NAME || "";
-      const localFileType = rawRow._LOCAL_FILE_TYPE || "";
+      const localFiles = Array.isArray(rawRow._LOCAL_FILES) ? rawRow._LOCAL_FILES : [];
 
-      if (localDataUrl) {
+      if (localFiles.length > 0) {
+        localFiles.forEach((lf, idx) => {
+          if (!lf || !lf.dataUrl) return;
+          const fileName = lf.fileName || `Dokumen_Arsip_${idx + 1}.pdf`;
+          const ext = (fileName.split(".").pop() || "FILE").toUpperCase();
+          assets.push({
+            colLabel: lf.colLabel || (idx === 0 ? "DOKUMEN" : `DOKUMEN ${idx + 1}`),
+            localDataUrl: lf.dataUrl,
+            fileName,
+            fileType: lf.mimeType || "",
+            extLabel: ext,
+            driveUrl: "",
+            driveId: "",
+            rawDocPath: "",
+            thumbUrl: (lf.mimeType || "").startsWith("image/") ? lf.dataUrl : createDocThumbnailSvgDataUrl(ext)
+          });
+        });
+      } else if (rawRow._LOCAL_FILE_DATA_URL) {
+        const localDataUrl = rawRow._LOCAL_FILE_DATA_URL;
+        const localFileName = rawRow._LOCAL_FILE_NAME || "Dokumen_Arsip.pdf";
+        const localFileType = rawRow._LOCAL_FILE_TYPE || "";
         const ext = (localFileName.split(".").pop() || "FILE").toUpperCase();
         assets.push({
           colLabel: "DOKUMEN",
           localDataUrl,
-          fileName: localFileName || "Dokumen_Arsip.pdf",
+          fileName: localFileName,
           fileType: localFileType,
           extLabel: ext,
           driveUrl: "",
@@ -1958,59 +1983,174 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(caption)}`, "_blank", "noopener,noreferrer");
     }
 
-    let pendingArsipUploadFile = null;
+    let pendingArsipUploadFiles = [];
 
-    function openArsipFormModal() {
-      document.getElementById("arsipForm")?.reset();
-      pendingArsipUploadFile = null;
+    function getArsipDocColumnNames() {
+      const existingHeaders = collectHeadersFromRows(currentRowsCache || []);
+      const docCols = existingHeaders.filter(h => {
+        const u = h.trim().toUpperCase();
+        return u === "DOKUMEN" || u.startsWith("DOKUMEN ");
+      });
+      return docCols.length > 0 ? docCols : ["DOKUMEN"];
+    }
+
+    function renderArsipPendingFileList() {
       const infoEl = document.getElementById("af_FILE_INFO");
-      if (infoEl) { infoEl.textContent = ""; infoEl.classList.add("hidden"); }
-      const now = new Date();
-      document.getElementById("af_TGL").value = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;
+      const listEl = document.getElementById("af_FILE_LIST");
+      if (!infoEl || !listEl) return;
+
+      if (!pendingArsipUploadFiles.length) {
+        infoEl.textContent = "";
+        infoEl.classList.add("hidden");
+        listEl.innerHTML = "";
+        listEl.classList.add("hidden");
+        return;
+      }
+
+      const docCols = getArsipDocColumnNames();
+      infoEl.textContent = `${pendingArsipUploadFiles.length} file siap diunggah ke kolom Arsip Google Sheet:`;
+      infoEl.classList.remove("hidden");
+      listEl.classList.remove("hidden");
+      listEl.innerHTML = pendingArsipUploadFiles.map((f, idx) => {
+        const colName = docCols[idx] || (idx === 0 ? "DOKUMEN" : `DOKUMEN ${idx + 1}`);
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0f1e33] border border-[#2563eb]/60 text-xs sm:text-sm">
+            <div class="min-w-0 flex-1">
+              <span class="inline-block px-1.5 py-0.5 mr-1.5 rounded bg-[#1d4ed8] text-white font-extrabold text-[10px]">${escapeHtml(colName)}</span>
+              <span class="font-bold text-[#f1f5f9] truncate">${escapeHtml(f.fileName)}</span>
+              <span class="text-[#94a3b8] ml-1">(${f.sizeKb} KB)</span>
+            </div>
+            <button type="button" onclick="removePendingArsipFile(${idx})" class="w-7 h-7 rounded-lg bg-[#dc2626]/20 hover:bg-[#dc2626] text-[#fca5a5] hover:text-white font-extrabold border-none cursor-pointer flex-shrink-0" title="Hapus file ini">✕</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function removePendingArsipFile(idx) {
+      pendingArsipUploadFiles.splice(idx, 1);
+      renderArsipPendingFileList();
+    }
+
+    function openArsipFormModal(mode = "add", rowData = null, rowIdx = -1) {
+      document.getElementById("arsipForm")?.reset();
+      document.getElementById("arsipFormMode").value = mode;
+      pendingArsipUploadFiles = [];
+      renderArsipPendingFileList();
+
+      const titleEl = document.getElementById("arsipModalTitle");
+      const submitBtn = document.getElementById("arsipSubmitBtn");
+
+      if (mode === "edit" && rowData) {
+        if (titleEl) titleEl.textContent = "Edit Arsip Surat";
+        if (submitBtn) submitBtn.textContent = "Simpan Perubahan Arsip";
+        const noVal = findRowValueByPrefix(rowData, "NO");
+        const perihalVal = findRowValueByPrefix(rowData, "PERIHAL");
+        document.getElementById("arsipMatchKey").value = JSON.stringify({
+          no: noVal || String(rowIdx + 1),
+          perihal: perihalVal,
+          judul: perihalVal,
+          rowIdx
+        });
+        document.getElementById("af_TGL").value = findRowValueByPrefix(rowData, "TGL");
+        document.getElementById("af_TGL_SURAT").value = findRowValueByPrefix(rowData, "TGL SURAT");
+        document.getElementById("af_DARI").value = findRowValueByPrefix(rowData, "DARI");
+        document.getElementById("af_NO").value = noVal === "-" ? "" : noVal;
+        document.getElementById("af_PERIHAL").value = perihalVal;
+        const linkVal = findRowValueByPrefix(rowData, "LINK");
+        document.getElementById("af_DRIVE_URL").value = linkVal && linkVal !== "-" ? linkVal : "";
+      } else {
+        if (titleEl) titleEl.textContent = "Tambah Arsip Surat Baru";
+        if (submitBtn) submitBtn.textContent = "Simpan Arsip Surat";
+        document.getElementById("arsipMatchKey").value = "";
+        const now = new Date();
+        document.getElementById("af_TGL").value = `${String(now.getDate()).padStart(2, "0")}/${String(now.getMonth() + 1).padStart(2, "0")}/${now.getFullYear()}`;
+      }
       document.getElementById("arsipModal")?.classList.remove("hidden");
     }
 
     function closeArsipFormModal() { document.getElementById("arsipModal")?.classList.add("hidden"); }
 
     function handleArsipFileChange(inputEl) {
-      const file = inputEl.files?.[0];
-      const infoEl = document.getElementById("af_FILE_INFO");
-      if (!file) { pendingArsipUploadFile = null; infoEl?.classList.add("hidden"); return; }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUrl = String(reader.result || "");
-        pendingArsipUploadFile = { fileName: file.name, mimeType: file.type || "application/octet-stream", dataUrl, base64: dataUrl.split(",")[1] || "" };
-        if (infoEl) { infoEl.textContent = `File siap: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`; infoEl.classList.remove("hidden"); }
-      };
-      reader.readAsDataURL(file);
+      const files = Array.from(inputEl.files || []);
+      if (!files.length) return;
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || "");
+          pendingArsipUploadFiles.push({
+            fileName: file.name,
+            mimeType: file.type || "application/octet-stream",
+            sizeKb: Math.max(1, Math.round(file.size / 1024)),
+            dataUrl,
+            base64: dataUrl.split(",")[1] || ""
+          });
+          renderArsipPendingFileList();
+        };
+        reader.readAsDataURL(file);
+      });
+      inputEl.value = "";
     }
 
     async function submitArsipForm(event) {
       event.preventDefault();
+      const mode = document.getElementById("arsipFormMode")?.value || "add";
+      const matchKey = document.getElementById("arsipMatchKey")?.value || "";
       const btn = document.getElementById("arsipSubmitBtn");
-      if (btn) { btn.disabled = true; btn.textContent = "Menyimpan Arsip..."; }
+      if (btn) { btn.disabled = true; btn.textContent = mode === "edit" ? "Menyimpan Perubahan..." : "Menyimpan Arsip..."; }
 
       const driveInput = document.getElementById("af_DRIVE_URL").value.trim();
+      const docCols = getArsipDocColumnNames();
       const newArsipRow = {
         "TGL": document.getElementById("af_TGL").value.trim(),
         "DARI": document.getElementById("af_DARI").value.trim(),
         "TGL SURAT": document.getElementById("af_TGL_SURAT").value.trim(),
         "PERIHAL": document.getElementById("af_PERIHAL").value.trim(),
-        "NO": document.getElementById("af_NO").value.trim() || "-",
-        "DOKUMEN": pendingArsipUploadFile ? `ARSIP_FILES_/${pendingArsipUploadFile.fileName}` : (driveInput || "-")
+        "NO": document.getElementById("af_NO").value.trim() || "-"
       };
-      if (driveInput) newArsipRow["LINK"] = driveInput;
-      if (pendingArsipUploadFile) {
-        newArsipRow["_LOCAL_FILE_DATA_URL"] = pendingArsipUploadFile.dataUrl;
-        newArsipRow["_LOCAL_FILE_NAME"] = pendingArsipUploadFile.fileName;
-        newArsipRow["_LOCAL_FILE_TYPE"] = pendingArsipUploadFile.mimeType;
+
+      let existingRow = null;
+      if (mode === "edit" && matchKey) {
+        try {
+          const mk = JSON.parse(matchKey);
+          if (typeof mk.rowIdx === "number" && currentRowsCache[mk.rowIdx]) existingRow = currentRowsCache[mk.rowIdx];
+        } catch (_) {}
       }
 
+      if (pendingArsipUploadFiles.length > 0) {
+        const mappedLocalFiles = [];
+        pendingArsipUploadFiles.forEach((f, idx) => {
+          const colName = docCols[idx] || (idx === 0 ? "DOKUMEN" : `DOKUMEN ${idx + 1}`);
+          const filePath = `ARSIP_FILES_/${f.fileName}`;
+          newArsipRow[colName] = filePath;
+          mappedLocalFiles.push({
+            colLabel: colName,
+            fileName: f.fileName,
+            mimeType: f.mimeType,
+            dataUrl: f.dataUrl
+          });
+        });
+        newArsipRow["_LOCAL_FILES"] = mappedLocalFiles;
+        newArsipRow["_LOCAL_FILE_DATA_URL"] = pendingArsipUploadFiles[0].dataUrl;
+        newArsipRow["_LOCAL_FILE_NAME"] = pendingArsipUploadFiles[0].fileName;
+        newArsipRow["_LOCAL_FILE_TYPE"] = pendingArsipUploadFiles[0].mimeType;
+      } else if (existingRow) {
+        docCols.forEach(c => { if (existingRow[c]) newArsipRow[c] = existingRow[c]; });
+        if (driveInput && !newArsipRow["DOKUMEN"]) newArsipRow["DOKUMEN"] = driveInput;
+      } else {
+        newArsipRow["DOKUMEN"] = driveInput || "-";
+      }
+      if (driveInput) newArsipRow["LINK"] = driveInput;
+
       if (!isLiveMode) {
-        currentRowsCache.unshift(newArsipRow);
-        if (btn) { btn.disabled = false; btn.textContent = "Simpan Arsip Surat"; }
+        if (mode === "edit" && existingRow) {
+          const mk = JSON.parse(matchKey || "{}");
+          currentRowsCache[mk.rowIdx] = { ...existingRow, ...newArsipRow };
+        } else {
+          currentRowsCache.unshift(newArsipRow);
+        }
+        if (btn) { btn.disabled = false; btn.textContent = mode === "edit" ? "Simpan Perubahan Arsip" : "Simpan Arsip Surat"; }
         closeArsipFormModal();
-        showToast("Arsip ditambahkan ke tampilan pratinjau!");
+        showToast(mode === "edit" ? "Data arsip berhasil diperbarui di pratinjau!" : `${pendingArsipUploadFiles.length || 1} berkas arsip ditambahkan ke tampilan pratinjau!`);
         filterAndRender(currentRowsCache, document.getElementById("searchInput").value.trim());
         return;
       }
@@ -2018,20 +2158,29 @@
       const scriptUrl = getActiveScriptUrl();
       let errMsg = "";
       try {
-        if (!pendingArsipUploadFile) {
-          const reqUrl = `${scriptUrl}?action=saveArsip&data=${encodeURIComponent(JSON.stringify(newArsipRow))}`;
+        if (pendingArsipUploadFiles.length === 0) {
+          const reqUrl = `${scriptUrl}?action=saveArsip&mode=${encodeURIComponent(mode)}&matchKey=${encodeURIComponent(matchKey)}&data=${encodeURIComponent(JSON.stringify(newArsipRow))}`;
           let resJson = null;
           try { resJson = await (await fetch(reqUrl, { redirect: "follow" })).json(); } catch (_) { resJson = await fetchJsonp(reqUrl, 15000); }
           if (!resJson || resJson.status !== "ok") errMsg = resJson?.message || "Server tidak merespons sukses.";
         } else {
+          const filesPayload = pendingArsipUploadFiles.map((f, idx) => ({
+            colName: docCols[idx] || (idx === 0 ? "DOKUMEN" : `DOKUMEN ${idx + 1}`),
+            fileName: f.fileName,
+            mimeType: f.mimeType,
+            base64: f.base64
+          }));
           const res = await fetch(scriptUrl, {
             method: "POST",
             redirect: "follow",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({
               action: "saveArsip",
+              mode,
+              matchKey,
               data: newArsipRow,
-              file: { fileName: pendingArsipUploadFile.fileName, mimeType: pendingArsipUploadFile.mimeType, base64: pendingArsipUploadFile.base64 }
+              file: filesPayload[0],
+              files: filesPayload
             })
           });
           const text = await res.text();
@@ -2047,11 +2196,11 @@
         errMsg = err?.message || "Gagal menghubungi Google Apps Script.";
       }
 
-      if (btn) { btn.disabled = false; btn.textContent = "Simpan Arsip Surat"; }
+      if (btn) { btn.disabled = false; btn.textContent = mode === "edit" ? "Simpan Perubahan Arsip" : "Simpan Arsip Surat"; }
       if (errMsg) { showToast(`Error: ${errMsg}`); return; }
 
       closeArsipFormModal();
-      showToast("Arsip tersimpan! Memuat ulang data Google Sheet...");
+      showToast(mode === "edit" ? "Perubahan arsip tersimpan! Memuat ulang data..." : "Arsip multi file tersimpan! Memuat ulang data Google Sheet...");
       try { localStorage.removeItem("korpasgat_cache_ARSIP"); } catch (_) {}
       await loadTabData(true);
     }
