@@ -609,6 +609,10 @@
       <div class="flex items-center gap-2 flex-wrap">
         <span class="font-extrabold text-[#93c5fd] text-xs sm:text-sm">Status:</span>
         <span id="modeBadge" class="mode-badge badge-live">● Terhubung Online</span>
+        <button type="button" id="onlineUsersBtn" onclick="openOnlineUsersModal()" class="mode-badge bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/60 cursor-pointer transition-colors" title="Lihat siapa saja yang sedang online">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="onlineCountText">1 Online</span>
+        </button>
         <span id="schemaBadge" class="hidden text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50"></span>
       </div>
       <button type="button" class="touch-btn btn-outline !min-h-[36px] !px-3 !py-1.5 !text-xs sm:!text-sm" onclick="loadTabData(true)" title="Muat Ulang Data Online">
@@ -942,6 +946,75 @@
     </div>
   </div>
 
+  <!-- Modal Identitas & Daftar Pengguna Online -->
+  <div id="onlineUsersModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-xs overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-lg mx-auto bg-[#0f1e33] border-2 border-[#10b981] rounded-2xl shadow-2xl overflow-hidden my-6">
+      <div class="bg-[#064e3b] text-white px-5 py-3.5 flex items-center justify-between border-b-4 border-[#10b981]">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-300 animate-pulse"></span>
+          <h2 class="text-lg font-extrabold m-0">Pengguna Online Saat Ini</h2>
+        </div>
+        <button type="button" id="onlineModalHeaderCloseBtn" onclick="closeOnlineUsersModal()" class="w-9 h-9 rounded-xl bg-white/15 text-white font-extrabold text-base border-none cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 sm:p-5 space-y-4">
+        <div id="presenceLockBanner" class="hidden p-3 rounded-xl bg-[#f97316]/15 border border-[#f97316] text-[#fed7aa] text-xs sm:text-sm font-bold">
+          Silakan isi <strong>Pangkat, Nama, dan NRP</strong> sesuai data <strong>NOMINATIF</strong> untuk membuka semua tab aplikasi.
+        </div>
+        <div id="presenceIdentitySummary" class="hidden p-3 rounded-xl bg-[#091526] border border-emerald-500/50 flex items-center justify-between gap-2.5">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] font-extrabold uppercase text-[#6ee7b7]">Terverifikasi:</span>
+              <span id="presenceSummaryName" class="text-sm font-extrabold text-white truncate"></span>
+            </div>
+            <div id="presenceSummaryMeta" class="text-xs font-semibold text-[#93c5fd] truncate mt-0.5"></div>
+          </div>
+          <button type="button" onclick="togglePresenceIdentityForm(true)" class="touch-btn btn-outline !min-h-[34px] !px-3 !py-1 !text-xs flex-shrink-0">
+            Edit Identitas
+          </button>
+        </div>
+        <div id="presenceIdentityFormWrap" class="p-3.5 rounded-xl bg-[#091526] border border-[#233b5c] space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase text-[#6ee7b7]">Identitas Anda (Wajib Sesuai Nominatif)</span>
+            <span id="myPresenceStatusBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Aktif</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label for="presenceRankInput" class="block text-[11px] font-bold text-[#94a3b8] mb-1">PANGKAT *</label>
+              <input type="text" id="presenceRankInput" class="large-input !min-h-[40px] !text-sm" placeholder="Contoh: Letkol Kal" />
+            </div>
+            <div>
+              <label for="presenceNrpInput" class="block text-[11px] font-bold text-[#94a3b8] mb-1">NRP *</label>
+              <input type="text" id="presenceNrpInput" class="large-input !min-h-[40px] !text-sm" placeholder="Contoh: 528412" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="presenceNameInput" class="block text-[11px] font-bold text-[#94a3b8] mb-1">NAMA LENGKAP *</label>
+              <input type="text" id="presenceNameInput" class="large-input !min-h-[40px] !text-sm" placeholder="Contoh: Budi Santoso" />
+            </div>
+          </div>
+          <div id="presenceDevicePreview" class="text-[11px] font-semibold text-[#94a3b8]"></div>
+          <div class="flex gap-2">
+            <button type="button" id="savePresenceBtn" onclick="saveMyPresenceIdentity()" class="touch-btn flex-1 !min-h-[40px] !text-sm bg-[#059669] hover:bg-[#047857] text-white border-none">
+              Verifikasi &amp; Simpan Identitas
+            </button>
+            <button type="button" id="cancelPresenceEditBtn" onclick="togglePresenceIdentityForm(false)" class="hidden touch-btn btn-outline !min-h-[40px] !px-3 !text-sm">
+              Batal
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase text-[#93c5fd]">Daftar Aktif (2 Menit Terakhir)</span>
+            <span id="onlineModalCountText" class="text-xs font-extrabold text-emerald-300">1 orang</span>
+          </div>
+          <div id="onlineUsersList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+
+        <button type="button" id="onlineModalFooterCloseBtn" onclick="closeOnlineUsersModal()" class="touch-btn btn-outline w-full">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const DEFAULT_SHEET_ID = "1UWqo7KocAFdEyPZ9ULD5fEyRr-sznm12LHpZeiJFAXI";
     const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxzMFwO4lkYduGnwBi5rLlKUcPBAT7zYQb0NpY9-e9c_LLYHAIebCUCdOQypw7HOBP7PQ/exec";
@@ -1228,6 +1301,11 @@
     }
 
     function selectCategory(catKey, btnEl) {
+      if (!presenceDisplayName) {
+        showToast("Isi identitas (Nama & Pangkat) terlebih dahulu untuk membuka tab.");
+        openOnlineUsersModal(true);
+        return;
+      }
       currentCategory = catKey;
       document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
       if (btnEl) btnEl.classList.add("active");
@@ -1249,6 +1327,11 @@
         btn.className = "subtab-pill" + (tabName === currentTab ? " active" : "");
         btn.textContent = tabName;
         btn.onclick = () => {
+          if (!presenceDisplayName) {
+            showToast("Isi identitas (Nama & Pangkat) terlebih dahulu untuk membuka tab.");
+            openOnlineUsersModal(true);
+            return;
+          }
           currentTab = tabName;
           selectedUnitFilter = "";
           updateSchemaBadge([]);
@@ -2493,12 +2576,362 @@
 
     function closeInstallGuideModal() { document.getElementById("installGuideModal")?.classList.add("hidden"); }
 
+    // =========================================================================
+    // FITUR KEHADIRAN ONLINE (LIVE PRESENCE) — TERPISAH & AMAN
+    // =========================================================================
+    const PRESENCE_STORAGE_KEY = "slog_korpasgat_presence_identity";
+    let presenceUserId = "";
+    let presenceDisplayName = "";
+    let presenceRank = "";
+    let presenceRawName = "";
+    let presenceNrp = "";
+    let presenceUnit = "";
+    let presenceDeviceName = "";
+    let presenceList = [];
+    let presenceHeartbeatTimer = null;
+    let presenceSyncHandler = null;
+
+    function detectDeviceLabel() {
+      const ua = navigator.userAgent || "";
+      if (/iPhone/i.test(ua)) return "iPhone";
+      if (/iPad/i.test(ua)) return "iPad";
+      if (/Android/i.test(ua)) {
+        const modelMatch = ua.match(/Android\s[\d.]+;\s*([^;)]+)/i);
+        const rawModel = modelMatch && modelMatch[1] ? modelMatch[1].replace(/\s*Build.*$/i, "").trim() : "";
+        return rawModel && rawModel.toLowerCase() !== "k" ? `Android (${rawModel})` : "HP Android";
+      }
+      if (/Windows/i.test(ua)) return "PC Windows";
+      if (/Macintosh|Mac OS/i.test(ua)) return "Mac";
+      if (/Linux/i.test(ua)) return "Linux";
+      return "Perangkat Web";
+    }
+
+    function normalizeIdentityText(str) {
+      return String(str || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+    }
+
+    async function getNominatifRowsForVerification() {
+      if (currentTab === "NOMINATIF" && Array.isArray(currentRowsCache) && currentRowsCache.length > 0) {
+        return currentRowsCache;
+      }
+      try {
+        const rawCache = localStorage.getItem("korpasgat_cache_NOMINATIF");
+        if (rawCache) {
+          const parsed = JSON.parse(rawCache);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (_) {}
+      try {
+        const rows = await fetchAppsScriptSingleName("NOMINATIF", "");
+        if (Array.isArray(rows) && rows.length > 0) return rows;
+      } catch (_) {}
+      try {
+        const rows = await loadFromGoogleViz(DEFAULT_SHEET_ID, "NOMINATIF");
+        if (Array.isArray(rows) && rows.length > 0) return rows;
+      } catch (_) {}
+      return DEMO_DATA["NOMINATIF"] || [];
+    }
+
+    function togglePresenceIdentityForm(showForm) {
+      const formWrap = document.getElementById("presenceIdentityFormWrap");
+      const summaryWrap = document.getElementById("presenceIdentitySummary");
+      const cancelBtn = document.getElementById("cancelPresenceEditBtn");
+      const hasVerified = Boolean(presenceDisplayName);
+      if (showForm || !hasVerified) {
+        formWrap?.classList.remove("hidden");
+        summaryWrap?.classList.add("hidden");
+        cancelBtn?.classList.toggle("hidden", !hasVerified);
+      } else {
+        formWrap?.classList.add("hidden");
+        summaryWrap?.classList.remove("hidden");
+        const sumName = document.getElementById("presenceSummaryName");
+        const sumMeta = document.getElementById("presenceSummaryMeta");
+        if (sumName) sumName.textContent = presenceDisplayName;
+        if (sumMeta) sumMeta.textContent = `${presenceUnit || "-"} • ${presenceDeviceName || detectDeviceLabel()}`;
+      }
+    }
+
+    function loadSavedPresenceIdentity() {
+      presenceDeviceName = detectDeviceLabel();
+      try {
+        const raw = localStorage.getItem(PRESENCE_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && parsed.verified) {
+          presenceRank = String(parsed.rank || "").trim();
+          presenceRawName = String(parsed.rawName || "").trim();
+          presenceNrp = String(parsed.nrp || "").trim();
+          presenceDisplayName = String(parsed.name || "").trim();
+          presenceUnit = String(parsed.unit || "").trim();
+        }
+      } catch (_) {}
+    }
+
+    function openOnlineUsersModal(forceLock = false) {
+      presenceDeviceName = detectDeviceLabel();
+      const rankEl = document.getElementById("presenceRankInput");
+      const nrpEl = document.getElementById("presenceNrpInput");
+      const nameEl = document.getElementById("presenceNameInput");
+      const devPreview = document.getElementById("presenceDevicePreview");
+      const lockBanner = document.getElementById("presenceLockBanner");
+      const headerClose = document.getElementById("onlineModalHeaderCloseBtn");
+      const footerClose = document.getElementById("onlineModalFooterCloseBtn");
+      const isLocked = forceLock || !presenceDisplayName;
+      if (rankEl) rankEl.value = presenceRank || "";
+      if (nrpEl) nrpEl.value = presenceNrp || "";
+      if (nameEl) nameEl.value = presenceRawName || "";
+      if (devPreview) devPreview.textContent = `Perangkat terdeteksi: ${presenceDeviceName}`;
+      lockBanner?.classList.toggle("hidden", !isLocked);
+      headerClose?.classList.toggle("hidden", isLocked);
+      footerClose?.classList.toggle("hidden", isLocked);
+      togglePresenceIdentityForm(isLocked);
+      renderOnlineUsersList();
+      document.getElementById("onlineUsersModal")?.classList.remove("hidden");
+    }
+
+    function closeOnlineUsersModal() {
+      if (!presenceDisplayName) {
+        showToast("Identitas belum terverifikasi. Isi Pangkat, Nama & NRP sesuai Nominatif.");
+        return;
+      }
+      document.getElementById("onlineUsersModal")?.classList.add("hidden");
+    }
+
+    async function saveMyPresenceIdentity() {
+      const rankVal = (document.getElementById("presenceRankInput")?.value || "").trim();
+      const nrpVal = (document.getElementById("presenceNrpInput")?.value || "").trim();
+      const nameVal = (document.getElementById("presenceNameInput")?.value || "").trim();
+      const btn = document.getElementById("savePresenceBtn");
+      if (!rankVal || !nrpVal || !nameVal) {
+        showToast("Pangkat, NRP, dan Nama Lengkap wajib diisi semua.");
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Memverifikasi ke Nominatif...";
+      }
+
+      const nomRows = await getNominatifRowsForVerification();
+      const inputRankNorm = normalizeIdentityText(rankVal);
+      const inputNrpNorm = nrpVal.replace(/\D/g, "");
+      const inputNameNorm = normalizeIdentityText(nameVal);
+
+      const matchedRow = (nomRows || []).find((r) => {
+        if (!r || typeof r !== "object") return false;
+        const rowRank = normalizeIdentityText(findRowValueByPrefix(r, "PANGKAT"));
+        const rowNrp = findRowValueByPrefix(r, "NRP").replace(/\D/g, "");
+        const rowName = normalizeIdentityText(findRowValueByPrefix(r, "NAMA"));
+        const nrpOk = Boolean(inputNrpNorm && rowNrp && inputNrpNorm === rowNrp);
+        const rankOk = Boolean(inputRankNorm && rowRank && (rowRank.includes(inputRankNorm) || inputRankNorm.includes(rowRank)));
+        const nameOk = Boolean(inputNameNorm && rowName && (rowName.includes(inputNameNorm) || inputNameNorm.includes(rowName)));
+        return nrpOk && rankOk && nameOk;
+      });
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "Verifikasi & Simpan Identitas";
+      }
+
+      if (!matchedRow) {
+        showToast("Ditolak! Pangkat, Nama, atau NRP tidak cocok dengan data NOMINATIF.");
+        return;
+      }
+
+      const officialRank = findRowValueByPrefix(matchedRow, "PANGKAT") || rankVal;
+      const officialName = findRowValueByPrefix(matchedRow, "NAMA") || nameVal;
+      const officialNrp = findRowValueByPrefix(matchedRow, "NRP") || nrpVal;
+      const officialUnit = findRowValueByPrefix(matchedRow, "SATUAN") || "-";
+
+      presenceRank = officialRank;
+      presenceRawName = officialName;
+      presenceNrp = officialNrp;
+      presenceDisplayName = `${officialRank} ${officialName}`.trim();
+      presenceUnit = `${officialUnit} • NRP ${officialNrp}`;
+      presenceDeviceName = detectDeviceLabel();
+
+      try {
+        localStorage.setItem(PRESENCE_STORAGE_KEY, JSON.stringify({
+          verified: true,
+          rank: presenceRank,
+          rawName: presenceRawName,
+          nrp: presenceNrp,
+          name: presenceDisplayName,
+          unit: presenceUnit
+        }));
+      } catch (_) {}
+
+      document.getElementById("presenceLockBanner")?.classList.add("hidden");
+      document.getElementById("onlineModalHeaderCloseBtn")?.classList.remove("hidden");
+      document.getElementById("onlineModalFooterCloseBtn")?.classList.remove("hidden");
+      togglePresenceIdentityForm(false);
+
+      if (typeof presenceSyncHandler === "function") {
+        presenceSyncHandler();
+      } else {
+        updateLocalPresenceFallback();
+      }
+      showToast(`Identitas disetujui: ${presenceDisplayName}`);
+      renderOnlineUsersList();
+    }
+
+    function formatRelativeActiveTime(tsMs) {
+      const diffSec = Math.max(0, Math.floor((Date.now() - Number(tsMs || 0)) / 1000));
+      if (diffSec < 20) return "Baru saja";
+      if (diffSec < 60) return `${diffSec} dtk lalu`;
+      return `${Math.floor(diffSec / 60)} mnt lalu`;
+    }
+
+    function updateLocalPresenceFallback() {
+      if (!presenceUserId) {
+        presenceUserId = "usr-" + Math.random().toString(36).slice(2, 10);
+      }
+      presenceList = [{
+        userId: presenceUserId,
+        name: presenceDisplayName || "Pengguna (Belum Verifikasi)",
+        unit: presenceUnit || "-",
+        device: presenceDeviceName || detectDeviceLabel(),
+        activeTab: currentTab || "NOMINATIF",
+        lastSeen: Date.now()
+      }];
+      renderOnlineUsersList();
+    }
+
+    function renderOnlineUsersList() {
+      const count = presenceList.length || 1;
+      const badgeText = document.getElementById("onlineCountText");
+      const modalCount = document.getElementById("onlineModalCountText");
+      const listEl = document.getElementById("onlineUsersList");
+
+      if (badgeText) badgeText.textContent = `${count} Online`;
+      if (modalCount) modalCount.textContent = `${count} orang`;
+      if (!listEl) return;
+
+      const sorted = [...presenceList].sort((a, b) => Number(b.lastSeen || 0) - Number(a.lastSeen || 0));
+      listEl.innerHTML = sorted.map(u => {
+        const isMe = u.userId === presenceUserId;
+        const safeName = escapeHtml(u.name || "Pengguna Anonim");
+        const safeUnit = escapeHtml(u.unit || "-");
+        const safeTab = escapeHtml(u.activeTab || "-");
+        const safeDevice = escapeHtml(u.device || "-");
+        const relTime = formatRelativeActiveTime(u.lastSeen);
+        return `
+          <div class="p-3 rounded-xl bg-[#13253e] border ${isMe ? "border-emerald-400/70" : "border-[#233b5c]"} flex items-center justify-between gap-2.5">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 flex-shrink-0"></span>
+                <span class="font-extrabold text-sm text-[#f8fafc] truncate">${safeName}</span>
+                ${isMe ? `<span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">Anda</span>` : ""}
+              </div>
+              <div class="text-xs font-semibold text-[#93c5fd] mt-0.5 truncate">${safeUnit} • Tab: ${safeTab}</div>
+              <div class="text-[11px] font-semibold text-[#94a3b8] mt-0.5 truncate">Perangkat: ${safeDevice}</div>
+            </div>
+            <span class="text-[11px] font-bold text-[#94a3b8] whitespace-nowrap">${escapeHtml(relTime)}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
     window.onload = function () {
       setupMobilePwa();
       updateModeBadge();
       renderSubtabs();
       loadTabData();
+      loadSavedPresenceIdentity();
+      updateLocalPresenceFallback();
+      if (!presenceDisplayName) {
+        openOnlineUsersModal(true);
+      }
     };
+  </script>
+
+  <!-- Sinkronisasi Kehadiran Online Real-Time Antar Perangkat -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== "undefined" ? __app_id : "slog-korpasgat-app";
+    let db = null;
+    let auth = null;
+
+    async function initRealtimePresence() {
+      try {
+        if (typeof __firebase_config === "undefined") {
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        const user = auth.currentUser;
+        if (!user) return;
+        presenceUserId = user.uid;
+
+        const presenceDocRef = doc(db, "artifacts", appId, "public", "data", "online_presence", user.uid);
+        const presenceColRef = collection(db, "artifacts", appId, "public", "data", "online_presence");
+
+        const sendHeartbeat = async () => {
+          if (!auth.currentUser) return;
+          try {
+            await setDoc(presenceDocRef, {
+              userId: user.uid,
+              name: presenceDisplayName || "Pengguna (Belum Verifikasi)",
+              unit: presenceUnit || "-",
+              device: presenceDeviceName || detectDeviceLabel(),
+              activeTab: typeof currentTab !== "undefined" ? currentTab : "NOMINATIF",
+              lastSeen: Date.now()
+            }, { merge: true });
+          } catch (_) {}
+        };
+
+        presenceSyncHandler = sendHeartbeat;
+        await sendHeartbeat();
+
+        if (presenceHeartbeatTimer) clearInterval(presenceHeartbeatTimer);
+        presenceHeartbeatTimer = setInterval(sendHeartbeat, 25000);
+
+        onSnapshot(
+          presenceColRef,
+          (snapshot) => {
+            const now = Date.now();
+            const activeThresholdMs = 2 * 60 * 1000;
+            const list = [];
+            snapshot.forEach((docSnap) => {
+              const data = docSnap.data();
+              if (data && now - Number(data.lastSeen || 0) <= activeThresholdMs) {
+                list.push(data);
+              }
+            });
+            presenceList = list.length > 0 ? list : [{
+              userId: user.uid,
+              name: presenceDisplayName || "Pengguna (Belum Verifikasi)",
+              unit: presenceUnit || "-",
+              device: presenceDeviceName || detectDeviceLabel(),
+              activeTab: typeof currentTab !== "undefined" ? currentTab : "NOMINATIF",
+              lastSeen: now
+            }];
+            renderOnlineUsersList();
+          },
+          () => {
+            updateLocalPresenceFallback();
+          }
+        );
+      } catch (_) {
+        updateLocalPresenceFallback();
+      }
+    }
+
+    initRealtimePresence();
   </script>
 </body>
 </html>
