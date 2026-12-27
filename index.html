@@ -957,8 +957,8 @@
 
     const DEMO_DATA = {
       "NOMINATIF": [
-        { "NO": "1", "NAMA": "Budi Santoso, S.T.", "PANGKAT": "Letkol Kal", "NRP": "528412", "TANGGAL LAHIR": "14/05/1984", "JABATAN": "Pabandya Bekum Slog", "SATUAN": "Mako Korpasgat", "NO TELP": "081234567890" },
-        { "NO": "2", "NAMA": "Rina Wijaya", "PANGKAT": "Mayor Kal", "NRP": "534901", "TANGGAL LAHIR": "22/08/1987", "JABATAN": "Kaur Mat Slog", "SATUAN": "Wingko I", "NO TELP": "081298765432" }
+        { "NO": "1", "NAMA": "Budi Santoso, S.T.", "PANGKAT": "Letkol Kal", "NRP": "528412", "TANGGAL LAHIR": "14/05/1984", "JABATAN": "Pabandya Bekum Slog", "SATUAN": "Mako Korpasgat", "NO TELP": "081234567890", "K": "uji kosong", "AA": "uji kosong" },
+        { "NO": "2", "NAMA": "Rina Wijaya", "PANGKAT": "Mayor Kal", "NRP": "534901", "TANGGAL LAHIR": "22/08/1987", "JABATAN": "Kaur Mat Slog", "SATUAN": "Wingko I", "NO TELP": "081298765432", "L": "uji kosong" }
       ],
       "NAMA PEJABAT": [
         { "NO": "1", "NAMA": "Kolonel Kal Andi Pratama", "PANGKAT": "Kolonel Kal", "JABATAN": "Aslog Korpasgat", "NOMOR LEGALITAS": "SKEP/102/IV/2026", "TAHUN": "2026" }
@@ -1012,6 +1012,19 @@
       return (savedEndpoint && !savedEndpoint.startsWith("GVIZ:"))
         ? savedEndpoint
         : DEFAULT_APPS_SCRIPT_URL;
+    }
+
+    // Helper: mendeteksi kolom tanpa header asli (seperti K, L, AA, KOLOM_11, dll.)
+    function isUnnamedHeaderKey(keyStr) {
+      const upper = String(keyStr || "").trim().toUpperCase();
+      if (!upper) return true;
+      if (upper.startsWith("_") || upper.startsWith("KOLOM_") || upper === "HEADER") return true;
+      // Saring nama kolom huruf Excel/Sheets murni (contoh: K, L, M, ..., Z, AA, AB, ...)
+      if (/^[A-Z]{1,2}$/.test(upper)) {
+        const validShortHeaders = new Set(["NO", "ID", "NRP"]);
+        if (!validShortHeaders.has(upper)) return true;
+      }
+      return false;
     }
 
     function collectHeadersFromRows(rows) {
@@ -1329,7 +1342,9 @@
       const table = JSON.parse(jsonMatch[1]).table;
       const seenCols = new Map();
       const cols = (table.cols || []).map((c, idx) => {
-        const base = (c.label || c.id || `KOLOM_${idx + 1}`).trim() || `KOLOM_${idx + 1}`;
+        const rawLabel = (c.label || "").trim();
+        // Jika tidak ada label/header di sheet, tandai dengan prefix KOLOM_ agar otomatis disembunyikan
+        const base = rawLabel || `KOLOM_${idx + 1}`;
         const upper = base.toUpperCase();
         const count = (seenCols.get(upper) || 0) + 1;
         seenCols.set(upper, count);
@@ -1573,7 +1588,8 @@
       let hasInsertedUsia = false;
       entries.forEach(([k, v]) => {
         const upperKey = k.trim().toUpperCase();
-        if (!upperKey || k.startsWith("_") || upperKey.startsWith("KOLOM_") || upperKey === "HEADER") return;
+        // Sembunyikan kolom yang tidak memiliki header asli (misal K - AA, KOLOM_11, dsb.)
+        if (isUnnamedHeaderKey(k)) return;
         if (upperKey === "USIA") { normalized["USIA"] = computedUsia; hasInsertedUsia = true; return; }
         normalized[k.trim()] = String(v ?? "").trim() || "-";
         if (upperKey === "TANGGAL LAHIR" && !hasInsertedUsia) { normalized["USIA"] = computedUsia; hasInsertedUsia = true; }
