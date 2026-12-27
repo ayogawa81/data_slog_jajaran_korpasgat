@@ -2840,11 +2840,55 @@
       renderSubtabs();
       loadTabData();
       loadSavedPresenceIdentity();
+      if (!presenceUserId) {
+        let savedUid = "";
+        try { savedUid = localStorage.getItem("slog_korpasgat_uid") || ""; } catch (_) {}
+        if (!savedUid) {
+          savedUid = "usr-" + Math.random().toString(36).slice(2, 10) + "-" + Date.now().toString(36);
+          try { localStorage.setItem("slog_korpasgat_uid", savedUid); } catch (_) {}
+        }
+        presenceUserId = savedUid;
+      }
       updateLocalPresenceFallback();
+      initAppsScriptPresence();
       if (!presenceDisplayName) {
         openOnlineUsersModal(true);
       }
     };
+
+    async function syncAppsScriptPresence() {
+      if (!presenceUserId) return;
+      const scriptUrl = getActiveScriptUrl();
+      const params = new URLSearchParams({
+        action: "presence",
+        userId: presenceUserId,
+        name: presenceDisplayName || "Pengguna (Belum Verifikasi)",
+        unit: presenceUnit || "-",
+        device: presenceDeviceName || detectDeviceLabel(),
+        activeTab: typeof currentTab !== "undefined" ? currentTab : "NOMINATIF",
+        _t: String(Date.now())
+      });
+      const reqUrl = `${scriptUrl}?${params.toString()}`;
+      try {
+        let data = null;
+        try {
+          data = await (await fetch(reqUrl, { redirect: "follow", cache: "no-store" })).json();
+        } catch (_) {
+          data = await fetchJsonp(reqUrl, 10000);
+        }
+        if (data && data.status === "ok" && Array.isArray(data.users) && data.users.length > 0) {
+          presenceList = data.users;
+          renderOnlineUsersList();
+        }
+      } catch (_) {}
+    }
+
+    function initAppsScriptPresence() {
+      presenceSyncHandler = syncAppsScriptPresence;
+      syncAppsScriptPresence();
+      if (presenceHeartbeatTimer) clearInterval(presenceHeartbeatTimer);
+      presenceHeartbeatTimer = setInterval(syncAppsScriptPresence, 20000);
+    }
   </script>
 
   <!-- Sinkronisasi Kehadiran Online Real-Time Antar Perangkat -->
